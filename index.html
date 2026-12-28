@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>리훈 2027 다이어리 3D</title>
+<meta name="description" content="리훈 2027 다이어리를 3D로 돌려 보고, 펼쳐서 대표 내지 면을 넘겨 보고, 제품끼리 크기를 비교해 보세요.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="리훈 2027 다이어리 3D">
+<meta property="og:description" content="리훈 2027 다이어리를 3D로 돌려 보고, 펼쳐서 대표 내지 면을 넘겨 보고, 제품끼리 크기를 비교해 보세요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* layout: the 3D stage fills the left and takes the cover color as its backdrop;
+     a narrow product-info sheet docks on the right and stacks under the stage on phones */
+  --ink: #2b2927;
+  --muted: #7a746d;
+  --line: #e6e1d9;
+  --panel: #fffdf9;
+  --stage: #eef3e8;      /* follows the selected cover color */
+  --tint: #b9d4a8;       /* the cover color itself */
+  --on-tint: #2b2927;
+  --font-display: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  word-break: keep-all; overflow-wrap: anywhere;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+}
+
+/* ---------- stage ---------- */
+.stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--stage);
+  transition: background-color .6s ease;
+}
+.stage::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(90% 70% at 50% 42%, rgba(255,255,255,.92), rgba(255,255,255,0) 72%);
+  pointer-events: none;
+}
+#gl {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#gl.dragging { cursor: grabbing; }
+.stage-head {
+  position: absolute; left: 28px; top: 24px; right: 28px;
+  pointer-events: none;
+}
+.head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 2px; }
+.head-ctl { pointer-events: auto; display: flex; gap: 8px; }
+.pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 999px; padding: 8px 15px;
+  background: var(--ink); color: #fff;
+  font-size: 13.5px; font-weight: 500; line-height: 1.3; text-decoration: none; white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(43,41,39,.14);
+  transition: transform .15s ease;
+}
+.pill:hover { transform: translateY(-1px); }
+.pill:disabled { opacity: .5; cursor: default; transform: none; }
+.pill.ghost { background: rgba(255,255,255,.88); color: var(--ink); box-shadow: 0 6px 18px rgba(43,41,39,.08); }
+dialog.ask {
+  border: 0; border-radius: 18px; padding: 22px;
+  width: min(420px, calc(100vw - 32px));
+  background: var(--panel); color: var(--ink);
+  box-shadow: 0 24px 60px rgba(43,41,39,.25);
+}
+dialog.ask::backdrop { background: rgba(43,41,39,.35); }
+.ask h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+.ask p { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.ask label { display: block; margin: 10px 0 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.ask select, .ask textarea, .ask input {
+  width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
+  font: inherit; font-size: 14px; background: #fff; color: var(--ink);
+}
+.ask textarea { min-height: 110px; resize: vertical; display: block; }
+.ask .ask-msg { margin: 10px 0 0; min-height: 1.5em; color: var(--ink); }
+.ask-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.brand {
+  margin: 0;
+  font-size: 13px; font-weight: 500; letter-spacing: .08em;
+  color: var(--muted);
+}
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(24px, 3.2vw, 38px);
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.pick { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.stage-foot {
+  position: absolute; left: 28px; right: 28px; bottom: 24px;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap;
+  pointer-events: none;
+}
+.foot-text { min-width: 0; flex: 1 1 14em; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+.caveat { margin-top: 2px; font-size: 12px; }
+.foot-ctl { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.pager {
+  pointer-events: auto;
+  display: flex; align-items: center; gap: 2px;
+  padding: 3px; border-radius: 999px;
+  background: rgba(255,255,255,.86);
+  box-shadow: 0 6px 18px rgba(43,41,39,.1);
+}
+.pg-btn {
+  width: 38px; height: 38px; border: 0; border-radius: 50%;
+  background: transparent; font-size: 22px; line-height: 1;
+  display: grid; place-items: center; padding: 0 0 3px;
+  transition: background-color .15s ease;
+}
+.pg-btn:hover:not(:disabled) { background: rgba(43,41,39,.08); }
+.pg-btn:disabled { opacity: .3; cursor: default; }
+.pg-label { min-width: 6.4em; text-align: center; font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.open-btn {
+  pointer-events: auto;
+  border: 0; border-radius: 999px;
+  padding: 12px 22px;
+  background: var(--ink); color: #fff;
+  font-weight: 500; font-size: 15px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(43,41,39,.18);
+  transition: transform .15s ease;
+}
+.open-btn:hover { transform: translateY(-1px); }
+.open-btn:active { transform: translateY(0); }
+.glfail {
+  position: absolute; inset: 0; margin: auto; height: fit-content; max-width: 30em;
+  padding: 0 28px; text-align: center; color: var(--muted);
+}
+
+/* ---------- panel: folds that open and close, so the whole of it fits one screen ---------- */
+.panel {
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  padding: 10px 20px 10px;
+  display: flex; flex-direction: column;
+}
+.seg {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px;
+  padding: 3px; margin-bottom: 4px; border-radius: 12px; background: #f1ede6;
+}
+.seg button:nth-child(n+4) { grid-column: span 3; }        /* five lines: three above, two below */
+.seg button {
+  grid-column: span 2;
+  border: 0; border-radius: 9px; background: transparent;
+  padding: 6px 4px; font-size: 13px; line-height: 1.25;
+  transition: background-color .25s ease, color .25s ease;
+}
+.seg button[aria-pressed="true"] { background: var(--tint); color: var(--on-tint); font-weight: 500; }
+.fold { border-bottom: 1px solid var(--line); }
+.fold > summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 2px;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary span { flex: none; }
+.fold > summary em {
+  margin-left: auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-style: normal; font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.fold > summary::after {
+  content: ""; flex: none; width: 6px; height: 6px; margin: -3px 3px 0 0;
+  border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+  transform: rotate(45deg); transition: transform .2s ease;
+}
+.fold[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+.fold-body { display: flex; flex-direction: column; gap: 6px; padding: 1px 0 8px; }
+
+.swatches { display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 4px 2px 2px; }
+.swatch { border: 0; background: none; padding: 4px; display: block; }
+.swatch i {
+  display: block; width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--c) 50%, var(--c2, var(--c)) 50%);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 0 0 3px var(--panel), 0 0 0 4px transparent;
+  transition: box-shadow .2s ease;
+}
+.swatch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.swatch[aria-pressed="true"] i { box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 0 0 3px var(--panel), 0 0 0 4.5px var(--ink); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chips > .flow { display: contents; }
+.chip {
+  padding: 4px 11px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: transparent; font-size: 13px; white-space: nowrap;
+  transition: background-color .25s ease, border-color .25s ease, color .25s ease;
+}
+.chip:hover:not(:disabled) { border-color: #cfc8bd; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip:disabled { opacity: .4; cursor: default; }
+.chip.kind[aria-pressed="true"] { background: var(--tint); border-color: var(--tint); color: var(--on-tint); font-weight: 500; }
+.chip.here:disabled { opacity: 1; border-style: dashed; color: var(--muted); }
+.chips.quiet .chip { border-color: transparent; padding: 2px 6px; font-size: 12.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 11px; line-height: 1.25; color: var(--ink); opacity: 0; }
+.tag small { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag.tight { font-size: 10px; }
+.tag.tight small { display: none; }
+.cmp { display: flex; flex-direction: column; border-top: 1px solid var(--ink); }
+.cmp-head { padding: 8px 2px 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.cmp-row { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); transition: background-color .25s ease; }
+.cmp-row[data-cur="true"] { background: color-mix(in srgb, var(--tint) 38%, transparent); }
+.cmp-go { flex: 1; min-width: 0; border: 0; background: none; text-align: left; padding: 6px; display: flex; flex-direction: column; gap: 1px; }
+.cmp-go b { font-weight: 500; font-size: 13.5px; }
+.cmp-go small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#pageRange { width: 100%; margin: 2px 0 0; accent-color: var(--ink); }
+
+.specs {
+  margin: 0;
+  display: grid; grid-template-columns: 4.6em minmax(0, 1fr);
+  border-top: 1px solid var(--ink);
+}
+.specs dt, .specs dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.specs dt { color: var(--muted); }
+.specs dd { font-variant-numeric: tabular-nums; }
+.specs dd em { font-style: normal; color: var(--muted); font-size: 12.5px; }
+.note { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+
+@media (max-width: 820px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 54%) minmax(0, 1fr); }
+  .panel { border-left: 0; border-top: 1px solid var(--line); padding: 12px 16px 20px; }
+  .stage-head { left: 16px; right: 16px; top: 10px; }
+  .pill { padding: 7px 12px; font-size: 12.5px; }
+  .stage-foot { left: 16px; right: 16px; bottom: 12px; gap: 8px 12px; }
+  .brand { font-size: 12px; }
+  .hint { font-size: 12px; }
+  .caveat { font-size: 11px; }
+  .open-btn { padding: 10px 18px; font-size: 14px; }
+  .pg-btn { width: 34px; height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="stage" id="stage" aria-label="3D 미리보기">
+    <canvas id="gl" aria-label="2027 이야기다이어리 3D 모델. 끌어서 돌릴 수 있습니다."></canvas>
+    <div class="tags" id="tags" aria-hidden="true"></div>
+    <header class="stage-head">
+      <div class="head-row">
+        <p class="brand">리훈</p>
+        <div class="head-ctl">
+          <a class="pill" id="buyBtn" href="https://mkt.shopping.naver.com/link/6ae0300804217b35835a5b45" target="_blank" rel="noopener">구매하러 가기 ↗</a>
+        </div>
+      </div>
+      <h1 id="title">2027 이야기다이어리</h1>
+      <p class="pick" id="pick">톨 위클리 · 피스타치오</p>
+    </header>
+    <div class="stage-foot">
+      <div class="foot-text">
+        <p class="hint">끌어서 돌리기 · 스크롤로 확대 · 옆에 놓은 것은 끌어서 옮기기</p>
+        <p class="hint caveat">이해를 돕기 위한 3D 화면으로, 실제 제품과 차이가 있을 수 있습니다.</p>
+      </div>
+      <div class="foot-ctl">
+        <div class="pager" id="pager" hidden>
+          <button type="button" class="pg-btn" id="prevBtn" aria-label="앞 장으로 넘기기">‹</button>
+          <span class="pg-label" id="pageLabel" aria-live="polite"></span>
+          <button type="button" class="pg-btn" id="nextBtn" aria-label="다음 장으로 넘기기">›</button>
+        </div>
+        <button type="button" class="open-btn" id="openBtn" aria-pressed="false">펼쳐 보기</button>
+      </div>
+    </div>
+    <p class="glfail" id="glfail" hidden>이 브라우저에서는 3D 화면을 그릴 수 없습니다. WebGL이 켜져 있는 브라우저에서 열어 주세요.</p>
+  </section>
+
+  <aside class="panel" aria-label="옵션과 제품 정보">
+    <div class="seg" id="lines" role="group" aria-label="제품"></div>
+    <details class="fold" open>
+      <summary><span>종류</span><em id="sum-kind"></em></summary>
+      <div class="fold-body">
+        <div class="chips" id="products"></div>
+        <div class="chips" id="variants"></div>
+      </div>
+    </details>
+    <details class="fold" open>
+      <summary><span>색상</span><em id="sum-color"></em></summary>
+      <div class="fold-body">
+        <div class="swatches" id="colors"></div>
+        <div class="chips" id="faces" hidden></div>
+      </div>
+    </details>
+    <details class="fold" open>
+      <summary><span>옆에 놓고 비교</span><em id="sum-add"></em></summary>
+      <div class="fold-body">
+        <div class="chips"><div class="flow" id="mates"></div>
+        <div class="flow" id="compare">
+          <button type="button" class="chip" id="cmp-a4" aria-pressed="false">A4 용지</button>
+          <button type="button" class="chip" id="cmp-card" aria-pressed="false">신용카드</button>
+          <button type="button" class="chip" id="cmp-iphone" aria-pressed="false">아이폰 18 Pro</button>
+          <button type="button" class="chip" id="cmp-galaxy" aria-pressed="false">갤럭시 S26 울트라</button>
+        </div></div>
+        <div class="chips quiet">
+          <button type="button" class="chip" id="mateAll">다이어리 전부</button>
+          <button type="button" class="chip" id="mateNone">모두 치우기</button>
+          <button type="button" class="chip" id="moveBack">자리 되돌리기</button>
+        </div>
+      </div>
+    </details>
+    <details class="fold">
+      <summary><span>끼워 두기</span><em id="sum-with"></em></summary>
+      <div class="fold-body">
+        <div class="chips">
+          <button type="button" class="chip" id="pen-toggle" aria-pressed="true">메탈펜</button>
+          <button type="button" class="chip" id="ribbon-toggle" aria-pressed="true">가름끈</button>
+          <button type="button" class="chip" id="jacket-toggle" aria-pressed="true" hidden>투명커버</button>
+          <button type="button" class="chip" id="cal-toggle" aria-pressed="true" hidden>미니달력</button>
+        </div>
+      </div>
+    </details>
+    <details class="fold">
+      <summary><span>내지</span><em id="sum-page"></em></summary>
+      <div class="fold-body">
+        <div class="chips" id="sections"></div>
+        <input type="range" id="pageRange" min="0" max="4" step="1" value="3" aria-label="펼칠 곳">
+      </div>
+    </details>
+    <details class="fold">
+      <summary><span>제품 비교표</span><em id="sum-table"></em></summary>
+      <div class="fold-body">
+        <div class="cmp" id="cmpTable"></div>
+      </div>
+    </details>
+    <details class="fold">
+      <summary><span>제품 정보</span><em id="sum-spec"></em></summary>
+      <div class="fold-body">
+        <dl class="specs" id="specs"></dl>
+      </div>
+    </details>
+    <details class="fold">
+      <summary><span>안내</span></summary>
+      <div class="fold-body">
+        <p class="note">옆에 놓은 다이어리, 신용카드, 휴대폰은 끌어서 옮길 수 있습니다. 다이어리 위로 가져가면 그 위에 얹어져 크기를 바로 견줄 수 있고, ‘자리 되돌리기’를 누르면 처음 자리로 돌아갑니다. 빈 곳을 끌면 화면이 돌아갑니다.</p>
+        <p class="note" id="pageNote"></p>
+        <p class="note" id="withNote"></p>
+        <p class="note" id="cmpNote"></p>
+        <p class="note">어느 제품이든 어느 면을 펼쳐도 180도로 평평하게 펴지는 제본이라, 펼친 화면에서는 양쪽 면을 같은 높이로 그립니다.</p>
+        <p class="note">이 화면은 이해를 돕기 위한 3D 이미지입니다. 색상, 질감, 두께, 가름끈과 밴드의 색·위치, 내지 인쇄 농도는 보는 기기와 제작 과정에 따라 실제 제품과 차이가 있을 수 있습니다. 두께는 쪽수와 종이 평량으로 계산하거나 표지 도면·제품 정보에서 가져온 값이고, 휴대폰 크기는 제조사가 공개한 규격입니다.</p>
+      </div>
+    </details>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+'use strict';
+
+/* ------------------------------------------------------------------ data */
+const COLORS = [
+  { id: 'pistachio', name: '피스타치오', cover: '#b9d4a8', deboss: '#7a9f62', edge: '#adcb9a', band: '#aecb9c', stage: '#edf3e7', onTint: '#2b2927' },
+  { id: 'butter',    name: '버터',       cover: '#f4e3a1', deboss: '#c7a43c', edge: '#efd98b', band: '#eedb92', stage: '#f8f3df', onTint: '#2b2927' },
+  { id: 'pink',      name: '핑크',       cover: '#f2c4d3', deboss: '#d2668a', edge: '#eeb4c7', band: '#edb8c9', stage: '#f8ebef', onTint: '#2b2927' },
+  { id: 'lavender',  name: '라벤더',     cover: '#cdb8e8', deboss: '#8762c2', edge: '#c0a9e1', band: '#c2ace0', stage: '#f0ebf7', onTint: '#2b2927' },
+  { id: 'black',     name: '블랙',       cover: '#2d2d30', deboss: '#0f0f11', edge: '#242426', band: '#252527', stage: '#e3e1dd', onTint: '#ffffff' }
+];
+const PRODUCTS = [
+  { id: 'tall', name: '톨 위클리', w: 120, h: 160, paper: 120, variants: [
+    { id: 'dated',   label: '날짜형 · 13개월', pages: 208, weight: 340, start: 1, book: 'tallD' },
+    { id: 'undated', label: '만년형 · 12개월', pages: 208, weight: 340, start: 0, book: 'tallU' } ] },
+  { id: 'short', name: '숏 먼슬리노트', w: 105, h: 148, paper: 120, variants: [
+    { id: 'dated', label: '날짜형 · 13개월', pages: 208, weight: 245, start: 1, book: 'short' } ] },
+  { id: 'grande2', name: '그란데 이틀한페이지', w: 130, h: 190, paper: 120, variants: [
+    { id: 'year', label: '1년 · 13개월',   pages: 288, weight: 510, start: 1, book: 'two' },
+    { id: 'h1',   label: '상반기 · 6개월', pages: 176, weight: 345, start: 1, book: 'twoH1' },
+    { id: 'h2',   label: '하반기 · 6개월', pages: 176, weight: 345, start: 7, book: 'twoH2' } ] },
+  { id: 'grande1', name: '그란데 하루한페이지', w: 130, h: 190, paper: 100, variants: [
+    { id: 'year', label: '1년 · 12개월',   pages: 424, weight: 620, start: 1, book: 'day' },
+    { id: 'h1',   label: '상반기 · 6개월', pages: 224, weight: 415, start: 1, book: 'dayH1' },
+    { id: 'h2',   label: '하반기 · 6개월', pages: 224, weight: 415, start: 7, book: 'dayH2' } ] },
+  { id: 'venti', name: '벤티 위클리', w: 148, h: 210, paper: 120, variants: [
+    { id: 'dated',   label: '날짜형 · 13개월', pages: 208, weight: 495, start: 1, book: 'ventiD' },
+    { id: 'undated', label: '만년형 · 12개월', pages: 208, weight: 495, start: 0, book: 'ventiU' } ] }
+];
+const HAGO_COLORS = [
+  { id: 'mustard', name: '머스타드',     cover: '#f2b848', edge: '#f1efe8', band: '#e9aa35', ribbon: '#5e493c', stage: '#f8f1dd', onTint: '#2b2927' },
+  { id: 'green',   name: '포레스트그린', cover: '#4f7a72', edge: '#f1efe8', band: '#426a62', ribbon: '#f3f3ee', stage: '#e7eeeb', onTint: '#ffffff' },
+  { id: 'cocoa',   name: '코코아브라운', cover: '#896453', edge: '#f1efe8', band: '#775545', ribbon: '#99cdef', stage: '#f1e9e4', onTint: '#ffffff' },
+  { id: 'gray',    name: '화이트그레이', cover: '#e6e6e0', edge: '#f1efe8', band: '#f3f3ef', ribbon: '#8a59a5', stage: '#efefeb', onTint: '#2b2927' }
+];
+// t: thickness on the cover drawing, art: the foil art files, bandAt: where the corner band crosses, from the corner
+const HAGO_PRODUCTS = [
+  { id: 'hweekly', name: '위클리', w: 130, h: 205, paper: 120, t: 16, art: 'hagoW', bandAt: 51, variants: [
+    { id: 'dated',   label: '날짜형 · 13개월', pages: 224, start: 1, book: 'hagoWD' },
+    { id: 'undated', label: '만년형 · 13개월', pages: 224, start: 0, book: 'hagoWU' } ] },
+  { id: 'hdaily', name: '데일리', w: 120, h: 160, paper: 100, t: 29, art: 'hagoD', bandAt: 48, variants: [
+    { id: 'dated',   label: '날짜형 · 12개월', pages: 432, start: 1, book: 'hagoDD' },
+    { id: 'undated', label: '만년형 · 12개월', pages: 432, start: 0, book: 'hagoDU' } ] }
+];
+// two covers come with each book: a drawing and a plain colour, slipped under the clear jacket
+const ILIKE_COLORS = [
+  { id: 'meow',   name: '고양이 · 퍼플', faces: [{ art: 'meow',   label: '고양이', cover: '#eacb61', stage: '#f8f2d9', onTint: '#2b2927' }, { art: 'purple', label: '퍼플',   cover: '#683e7b', stage: '#eee8f1', onTint: '#ffffff' }] },
+  { id: 'tomato', name: '토마토 · 레드', faces: [{ art: 'tomato', label: '토마토', cover: '#b0d7cb', stage: '#e6f1ed', onTint: '#2b2927' }, { art: 'red',    label: '레드',   cover: '#d53f38', stage: '#f6e7e4', onTint: '#ffffff' }] },
+  { id: 'panda',  name: '팬더 · 블랙',   faces: [{ art: 'panda',  label: '팬더',   cover: '#e3dfde', stage: '#efedeb', onTint: '#2b2927' }, { art: 'black',  label: '블랙',   cover: '#383738', stage: '#e3e1dd', onTint: '#ffffff' }] },
+  { id: 'cafe',   name: '카페 · 핑크',   faces: [{ art: 'cafe',   label: '카페',   cover: '#6a605b', stage: '#ebe7e4', onTint: '#ffffff' }, { art: 'pink',   label: '핑크',   cover: '#f1bacf', stage: '#f9ebf0', onTint: '#2b2927' }] },
+  { id: 'book',   name: '북 · 올리브',   faces: [{ art: 'book',   label: '북',     cover: '#1c385d', stage: '#e4e9f0', onTint: '#ffffff' }, { art: 'olive',  label: '올리브', cover: '#c3c380', stage: '#f1f1e0', onTint: '#2b2927' }] }
+];
+ILIKE_COLORS.forEach(c => { c.faces = c.faces.map((f, k) => Object.assign({ id: c.id, key: c.id + k, name: c.name, edge: '#f3f2ec', band: f.cover }, f)); });
+const ILIKE_PRODUCTS = [
+  { id: 'ilike', name: '아이라이크', w: 150, h: 210, paper: 120, t: 15, variants: [
+    { id: 'dated', label: '날짜형 · 13개월', pages: 160, weight: 405, start: 1, book: 'ilike' } ] }
+];
+// the office line: a PU cover sewn round its edge, with a loop for a pen. The weekly is a twin-ring block in a wider folio
+const OFFICE_COLORS = [
+  { id: 'navy',    name: '네이비', cover: '#2f4a66', edge: '#f1efe8', band: '#263d55', ribbon: '#6f8fae', ring: '#1d1d20', stitch: '#1f3348', stage: '#e6eaef', onTint: '#ffffff' },
+  { id: 'sage',    name: '세이지', cover: '#a3ad84', edge: '#f1efe8', band: '#8f9972', ribbon: '#b3b184', ring: '#f2f2ee', stitch: '#87916b', stage: '#eef0e6', onTint: '#2b2927' },
+  { id: 'milktea', name: '밀크티', cover: '#c4925f', edge: '#f1efe8', band: '#ad7e4f', ribbon: '#cdb096', ring: '#f2f2ee', stitch: '#a5784a', stage: '#f5ece1', onTint: '#2b2927' }
+];
+const OFFICE_PRODUCTS = [
+  { id: 'oweekly', name: '위클리', w: 146, h: 220, paper: 120, t: 28, block: 15, ring: true, pocket: '맨 앞 양면 포켓', over: [30, 10], rc: 3, rp: 0.8, bulge: 5, variants: [
+    { id: 'dated',   label: '날짜형', pages: 208, weight: 625, start: 1, book: 'offWD' },
+    { id: 'undated', label: '만년형', pages: 208, weight: 625, start: 0, book: 'offWU' } ] },
+  { id: 'odaily', name: '데일리', w: 130, h: 190, paper: 100, t: 28, ct: 3.6, pocket: '맨 뒤 아코디언 포켓', variants: [
+    { id: 'classic', label: '날짜형 · 주말휴무', pages: 336, weight: 545, start: 1, book: 'offDC' },
+    { id: 'flex',    label: '날짜형 · 자유근무', pages: 336, weight: 545, start: 1, book: 'offDF' },
+    { id: 'undated', label: '만년형',           pages: 336, weight: 545, start: 0, book: 'offDU' } ] }
+];
+// the many-year diaries: padded boards with a round spine, the mark stamped in foil
+const MEMO_COLORS = [
+  { id: 'teal', name: '틸블루',     cover: '#4f8d9c', edge: '#f1efe8', band: '#44808f', ribbon: '#7cc0cc', foil: '#2a6474', stage: '#e5eef0', onTint: '#ffffff' },
+  { id: 'sand', name: '샌드옐로우', cover: '#e3cd7b', edge: '#f1efe8', band: '#d6bf6a', ribbon: '#8b705e', foil: '#b08a2a', stage: '#f7f2dc', onTint: '#2b2927' }
+];
+const memoKinds = (yrs, to, wd, wu) => [
+  { id: 'dated', label: '날짜형 · 2027–' + to, pages: 416, weight: wd, t: 32, start: 1, book: 'mem' + yrs + 'D', art: 'mem' + yrs + 'D' },
+  { id: 'free',  label: '자유시작형',          pages: 392, weight: wu, t: 30, start: 0, book: 'mem' + yrs + 'U', art: 'mem' + yrs + 'U' } ];
+const MEMO_PRODUCTS = [
+  { id: 'memo3',  name: '3년',  w: 130, h: 190, paper: 100, variants: memoKinds(3, 2029, 610, 580) },
+  { id: 'memo5',  name: '5년',  w: 145, h: 210, paper: 100, variants: memoKinds(5, 2031, 750, 720) },
+  { id: 'memo10', name: '10년', w: 145, h: 210, paper: 100, variants: memoKinds(10, 2036, 750, 720) }
+];
+const CHIP = { oweekly: '회사생활 위클리', odaily: '회사생활 데일리', memo3: '오늘기억 3년', memo5: '오늘기억 5년', memo10: '오늘기억 10년', tall: '톨', short: '숏', grande2: '그란데 이틀', grande1: '그란데 하루', venti: '벤티', hweekly: '하고싶은말 위클리', hdaily: '하고싶은말 데일리', ilike: '아이라이크' };
+// kind: soft = PU cover with a band and pen, hard = boards with a corner band, paper = a paper cover in a clear jacket
+const LINES = [
+  { id: 'iyagi', name: '2027 이야기다이어리',     label: '이야기다이어리',     short: '이야기',     tag: '', blurb: 'PU 소프트커버 · 5색', kind: 'soft', hard: false, pen: true,  ribbonW: 3, ribbons: 2, colors: COLORS, products: PRODUCTS, buy: 'https://mkt.shopping.naver.com/link/6ae0300804217b35835a5b45' },
+  { id: 'hago',  name: '2027 하고싶은말 다이어리', label: '하고싶은말 다이어리', short: '하고싶은말', tag: '하고싶은말 ', blurb: '하드커버 · 4색',      kind: 'hard', hard: true,  pen: false, ribbonW: 5, ribbons: 2, colors: HAGO_COLORS, products: HAGO_PRODUCTS, buy: 'https://mkt.shopping.naver.com/link/6ac43dbe6b53142d0610beef' },
+  { id: 'ilike', name: '2027 아이라이크 다이어리', label: '아이라이크 다이어리', short: '아이라이크', tag: '', blurb: '투명 커버 · 표지 5종', kind: 'paper', hard: false, pen: false, ribbonW: 3, ribbons: 1, colors: ILIKE_COLORS, products: ILIKE_PRODUCTS, buy: 'https://mkt.shopping.naver.com/link/6ac5a063a5d1ac7f91732723' },
+  // of the hard kind: band false = no corner band, stitch = a sewn edge, loop = a pen loop, mono = art in one foil colour (c/<art>-<part>.png),
+  // block = the paper alone where rings hold the covers further apart, pocket = where the pocket is;
+  // ct, bulge, rc, rp, over = cover thickness, spine bulge, corner radii and how far the cover stands proud of the pages
+  { id: 'office', name: '2027 회사생활 다이어리', label: '회사생활 다이어리', short: '회사생활', tag: '회사생활 ', blurb: 'PU 커버 · 3색', kind: 'hard', hard: true, pen: false, ribbonW: 5, ribbons: 1, band: false, stitch: true, loop: true, ct: 2.3, bulge: 1.2, rc: 8, over: [3, 4],
+    note: ' 표지 오른쪽 고리는 펜홀더입니다. 위클리는 트윈링 제본이라 내지를 커버에서 뺄 수 있습니다.', colors: OFFICE_COLORS, products: OFFICE_PRODUCTS, buy: 'https://mkt.shopping.naver.com/link/6af4380857144364072a5b5b' },
+  { id: 'memo', name: '2027 오늘기억 다이어리', label: '오늘기억 다이어리', short: '오늘기억', tag: '오늘기억 ', blurb: '하드커버 양장 · 2색', kind: 'hard', hard: true, pen: false, ribbonW: 3, ribbons: 1, band: false, mono: true, spineArt: 23.7, ct: 4, bulge: 3, rc: 9, over: [3, 6],
+    note: ' 함께 오는 전용 북슬립은 이 화면에 넣지 않았습니다.', colors: MEMO_COLORS, products: MEMO_PRODUCTS, buy: 'https://mkt.shopping.naver.com/link/6b0d329966f5c00a32738eca' }
+];
+/* Inner pages are pictures of the print files, six spreads to a sheet (p/<book>-NN.webp).
+   A spread index is half its left page number. n: spreads in the book, ppm: picture pixels
+   per mm, open: where the book falls open, marks: the two spreads the ribbons keep,
+   sections: places worth jumping to. keep: the spreads the viewer carries pictures of, a few
+   representative ones of each book and not the whole inside; only these can be turned to. */
+const BOOKS = {
+  tallD:  { n: 105, keep: [1,3,42,46,85], ppm: 8,   open: 46,  marks: [42, 46],  sections: [['처음', 1], ['연간', 3], ['월간', 42], ['주간', 46], ['노트', 85]] },
+  tallU:  { n: 105, keep: [1,3,16,18,76], ppm: 8,   open: 18,  marks: [16, 18],  sections: [['처음', 1], ['연간', 3], ['월간', 16], ['주간', 18], ['노트', 76]] },
+  short:  { n: 105, keep: [1,3,17,23], ppm: 8,   open: 17,  marks: [17, 23],  sections: [['처음', 1], ['연간', 3], ['월간', 17], ['노트', 23]] },
+  two:    { n: 145, keep: [1,3,66,73,138], ppm: 7,   open: 73,  marks: [66, 73],  sections: [['처음', 1], ['연간', 3], ['월간', 66], ['일간', 73], ['노트', 138]] },
+  twoH1:  { n: 89, keep: [1,3,55,62,65],  ppm: 7,   open: 62,  marks: [55, 62],  sections: [['처음', 1], ['연간', 3], ['월간', 55], ['일간', 62], ['노트', 65]] },
+  twoH2:  { n: 89, keep: [1,3,5,11,67],  ppm: 7,   open: 11,  marks: [5, 11],   sections: [['처음', 1], ['연간', 3], ['월간', 5], ['일간', 11], ['노트', 67]] },
+  day:    { n: 213, keep: [1,3,90,101,206], ppm: 7,   open: 101, marks: [90, 101], sections: [['처음', 1], ['연간', 3], ['월간', 90], ['일간', 101], ['노트', 206]] },
+  dayH1:  { n: 113, keep: [1,3,88,99,104], ppm: 7,   open: 99,  marks: [88, 99],  sections: [['처음', 1], ['연간', 3], ['월간', 88], ['일간', 99], ['노트', 104]] },
+  dayH2:  { n: 113, keep: [1,3,6,16,106], ppm: 7,   open: 16,  marks: [6, 16],   sections: [['처음', 1], ['연간', 3], ['월간', 6], ['일간', 16], ['노트', 106]] },
+  ventiD: { n: 105, keep: [1,3,44,48,87], ppm: 6.5, open: 48,  marks: [44, 48],  sections: [['처음', 1], ['연간', 3], ['월간', 44], ['주간', 48], ['노트', 87]] },
+  ventiU: { n: 105, keep: [1,3,18,20,78], ppm: 6.5, open: 20,  marks: [18, 20],  sections: [['처음', 1], ['연간', 3], ['월간', 18], ['주간', 20], ['노트', 78]] },
+  hagoWD: { n: 113, keep: [1,2,50,54,99], ppm: 7,   open: 54,  marks: [50, 54],  sections: [['처음', 1], ['연간', 2], ['월간', 50], ['주간', 54], ['노트', 99]] },
+  hagoWU: { n: 113, keep: [1,2,21,23,97], ppm: 7,   open: 23,  marks: [21, 23],  sections: [['처음', 1], ['연간', 2], ['월간', 21], ['주간', 23], ['노트', 97]] },
+  hagoDD: { n: 217, keep: [1,2,93,104], ppm: 8,   open: 104, marks: [93, 104], sections: [['처음', 1], ['연간', 2], ['월간', 93], ['일간', 104]] },
+  hagoDU: { n: 217, keep: [1,2,7,8,210], ppm: 8,   open: 8,   marks: [7, 8],    sections: [['처음', 1], ['연간', 2], ['월간', 7], ['일간', 8], ['노트', 210]] },
+  ilike:  { n: 81, keep: [2,4,34,35,42,74], ppm: 6.5, open: 42, marks: [35, 42], sections: [['목차', 2], ['연간', 4], ['작심한달', 34], ['월간', 35], ['주간', 42], ['모눈', 74]] },
+  offWD:  { n: 105, keep: [2,3,32,33,81], ppm: 6.5, open: 33, marks: [32, 33], sections: [['달력', 2], ['연간', 3], ['월간', 32], ['주간', 33], ['노트', 81]] },
+  offWU:  { n: 105, keep: [2,3,15,16,88], ppm: 6.5, open: 16, marks: [15, 16], sections: [['로드맵', 2], ['연간', 3], ['월간', 15], ['주간', 16], ['노트', 88]] },
+  offDC:  { n: 169, keep: [3,4,49,50,153], ppm: 7,  open: 50, marks: [49, 50], sections: [['달력', 3], ['연간', 4], ['월간', 49], ['일간', 50], ['노트', 153]] },
+  offDF:  { n: 169, keep: [3,4,16,28,155], ppm: 7,  open: 28, marks: [16, 28], sections: [['달력', 3], ['연간', 4], ['월간', 16], ['일간', 28], ['노트', 155]] },
+  offDU:  { n: 169, keep: [3,4,16,28,155], ppm: 7,  open: 28, marks: [16, 28], sections: [['로드맵', 3], ['연간', 4], ['월간', 16], ['일간', 28], ['노트', 155]] },
+  mem3D:  { n: 209, keep: [4,7,8,9,10],  ppm: 7,   open: 10, marks: [9, 10], sections: [['취향 수집', 4], ['달력', 7], ['한 해', 8], ['월 기록', 9], ['일간', 10]] },
+  mem5D:  { n: 209, keep: [4,7,8,9,10],  ppm: 6.5, open: 10, marks: [9, 10], sections: [['취향 수집', 4], ['달력', 7], ['한 해', 8], ['월 기록', 9], ['일간', 10]] },
+  mem10D: { n: 209, keep: [4,6,8,10,26], ppm: 6.5, open: 10, marks: [8, 10], sections: [['취향 수집', 4], ['달력', 6], ['한 해', 8], ['일간', 10], ['월 기록', 26]] },
+  mem3U:  { n: 197, keep: [4,7,8,191],   ppm: 7,   open: 8,  marks: [7, 8],  sections: [['취향 수집', 4], ['한 해', 7], ['일간', 8], ['노트', 191]] },
+  mem5U:  { n: 197, keep: [4,7,8],       ppm: 6.5, open: 8,  marks: [7, 8],  sections: [['취향 수집', 4], ['한 해', 7], ['일간', 8]] },
+  mem10U: { n: 197, keep: [4,7,8,191],   ppm: 6.5, open: 8,  marks: [7, 8],  sections: [['취향 수집', 4], ['한 해', 7], ['일간', 8], ['노트', 191]] }
+};
+const ATLAS_PER = 6, ATLAS_COLS = 2;
+const PHONES = {
+  iphone: { name: 'iPhone 18 Pro',    ko: '아이폰 18 Pro',      w: 71.9, h: 150.0, t: 8.75, r: 11.5, body: '#d5d6d9', island: 'pill' },
+  galaxy: { name: 'Galaxy S26 Ultra', ko: '갤럭시 S26 울트라', w: 78.1, h: 163.6, t: 7.9,  r: 9,    body: '#393b41', island: 'hole' }
+};
+
+const state = { line: 'iyagi', colors: { iyagi: 'pistachio', hago: 'mustard', ilike: 'meow', office: 'navy', memo: 'teal' }, face: 0, jacket: true, cal: true, draft: { kind: '기능 제안', text: '', contact: '' }, product: 'tall', variant: 'dated', open: false, pen: true, ribbon: true, page: null, mates: [],
+  compare: { a4: false, card: false, iphone: false, galaxy: false } };
+const REFS = ['a4', 'card', 'iphone', 'galaxy'];
+const $ = id => document.getElementById(id);
+const curLine = () => LINES.find(l => l.id === state.line) || LINES[0];
+const lineOf = pid => LINES.find(l => l.products.some(p => p.id === pid));
+const colorOf = L => { const c = L.colors.find(x => x.id === state.colors[L.id]) || L.colors[0]; return c.faces ? c.faces[state.face ? 1 : 0] : c; };   // of a book with two covers, the one on show
+const curColor = () => colorOf(curLine());
+const curProduct = () => { const L = curLine(); return L.products.find(p => p.id === state.product) || L.products[0]; };
+const penOn = () => curLine().pen && state.pen;
+const curVariant = () => { const p = curProduct(); return p.variants.find(v => v.id === state.variant) || p.variants[0]; };
+const curBook = () => BOOKS[curVariant().book];
+const snap = (b, i) => b.keep.reduce((best, x) => Math.abs(x - i) < Math.abs(best - i) ? x : best, b.keep[0]);   // the nearest spread there is a picture of
+const curPage = () => { const b = curBook(); return snap(b, state.page == null ? b.open : state.page); };
+
+function thickness(p, v) {                // from the cover drawing, or an estimate: sheets x caliper + two covers
+  if (v.t) return v.t;
+  if (p.t) return p.t;
+  const caliper = p.paper === 100 ? 0.115 : 0.135;
+  return v.pages / 2 * caliper + 3.2;
+}
+const picOf = (book, i) => BOOKS[book].keep.indexOf(i);   // which picture, or -1
+
+/* -------------------------------------------------------------------- UI */
+let view = null;                          // 3D hooks, set by init3D
+
+function gotoPage(i, openIt) {            // turn to a spread; from the panel this also opens the book
+  const b = curBook();
+  state.page = snap(b, Math.round(i));
+  if (openIt && !state.open) { state.open = true; syncUI(); if (view) view.applyOpen(); } else syncPager();
+  if (view) view.goTo(state.page);
+}
+function turnPage(dir) {                   // to the next or the previous spread there is a picture of
+  const b = curBook(), k = b.keep.indexOf(curPage()) + dir;
+  if (k >= 0 && k < b.keep.length) gotoPage(b.keep[k]);
+}
+function pageWords(i, b) {
+  return i === 0 ? '1쪽' : i === b.n - 1 ? (i * 2) + '쪽' : (i * 2) + '–' + (i * 2 + 1) + '쪽';
+}
+function syncPager() {
+  const b = curBook(), i = curPage(), v = curVariant(), k = b.keep.indexOf(i);
+  $('pager').hidden = !state.open;
+  $('pageLabel').textContent = pageWords(i, b);
+  $('prevBtn').disabled = k <= 0;
+  $('nextBtn').disabled = k >= b.keep.length - 1;
+  const range = $('pageRange');
+  range.max = b.keep.length - 1; range.value = k;
+  range.setAttribute('aria-valuetext', pageWords(i, b));
+  b.sections.forEach((s, k) => $('section-' + k).setAttribute('aria-pressed', String(s[1] === i)));
+  $('sum-page').textContent = pageWords(i, b);
+  $('pageNote').textContent = '내지는 전체 ' + v.pages + '쪽 가운데 대표 면 ' + b.keep.length + '곳만 담았습니다. 지금은 ' + pageWords(i, b) + '. 펼친 책의 왼쪽이나 오른쪽 면을 누르거나 ← → 키로 다음 면으로 넘길 수 있습니다.';
+}
+
+function setProduct(lineId, pid) {         // show another product, of this line or the other
+  const L = LINES.find(l => l.id === lineId);
+  if (!L) return;
+  const lineChanged = state.line !== L.id;
+  const p = L.products.find(x => x.id === pid) || L.products[0];
+  if (!lineChanged && state.product === p.id) return;
+  const was = state.product, k = state.mates.indexOf(p.id);
+  state.line = L.id; state.product = p.id; state.variant = p.variants[0].id; state.page = null;
+  if (k >= 0) state.mates[k] = was;        // the two swap places, so the same set stays on show
+  if (lineChanged) buildChoices();
+  syncUI();
+  if (view) view.rebuild();
+}
+function buildChoices() {                  // the colours and kinds of the line on show
+  const L = curLine(), colors = $('colors'), products = $('products');
+  colors.textContent = ''; products.textContent = '';
+  L.colors.forEach(c => {
+    const b = document.createElement('button'), f = c.faces;
+    b.type = 'button'; b.className = 'swatch'; b.id = 'color-' + c.id; b.title = c.name;
+    b.style.setProperty('--c', f ? f[0].cover : c.cover);
+    if (f) b.style.setProperty('--c2', f[1].cover);
+    b.innerHTML = '<i></i><span>' + c.name + '</span>';
+    b.addEventListener('click', () => { state.colors[L.id] = c.id; syncUI(); view && view.applyColor(); });
+    colors.appendChild(b);
+  });
+  L.products.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip kind'; b.id = 'product-' + p.id;
+    b.textContent = p.name; b.title = p.name + ' · ' + p.w + ' × ' + p.h + ' mm';
+    b.addEventListener('click', () => setProduct(L.id, p.id));
+    products.appendChild(b);
+  });
+}
+function buildUI() {
+  LINES.forEach(L => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'line-' + L.id; b.title = L.label + ' · ' + L.blurb;
+    b.textContent = L.short;
+    b.addEventListener('click', () => setProduct(L.id, state.line === L.id ? state.product : null));
+    $('lines').appendChild(b);
+  });
+  buildChoices();
+  const table = $('cmpTable'), mates = $('mates');
+  LINES.forEach(L => {
+    const head = document.createElement('div');
+    head.className = 'cmp-head'; head.textContent = L.label;
+    table.appendChild(head);
+    L.products.forEach(p => {
+      const pages = p.variants.map(v => v.pages), thick = p.variants.map(v => Math.round(thickness(p, v)));
+      const span = a => { const lo = Math.min.apply(null, a), hi = Math.max.apply(null, a); return lo === hi ? String(lo) : lo + '–' + hi; };
+      const row = document.createElement('div');
+      row.className = 'cmp-row'; row.id = 'cmp-' + p.id;
+      const go = document.createElement('button');
+      go.type = 'button'; go.className = 'cmp-go';
+      go.innerHTML = '<b>' + L.tag + p.name + '</b><small>' + p.w + ' × ' + p.h + ' mm · ' + span(pages) + '쪽 · 두께 약 ' + span(thick) + ' mm</small>';
+      go.addEventListener('click', () => setProduct(L.id, p.id));
+      row.appendChild(go);
+      table.appendChild(row);
+      const mate = document.createElement('button');        // stands this one beside the diary on show
+      mate.type = 'button'; mate.className = 'chip here'; mate.id = 'mate-' + p.id; mate.textContent = CHIP[p.id] || p.name;
+      mate.title = L.tag + p.name + ' · ' + p.w + ' × ' + p.h + ' mm';
+      mate.addEventListener('click', () => {
+        const k = state.mates.indexOf(p.id);
+        if (k >= 0) state.mates.splice(k, 1); else state.mates.push(p.id);
+        syncUI(); view && view.applyMate();
+      });
+      mates.appendChild(mate);
+    });
+  });
+  $('mateAll').addEventListener('click', () => {
+    state.mates = [];
+    LINES.forEach(L => L.products.forEach(p => { if (p.id !== state.product) state.mates.push(p.id); }));
+    syncUI(); view && view.applyMate();
+  });
+  $('mateNone').addEventListener('click', () => {
+    state.mates = []; REFS.forEach(id => { state.compare[id] = false; });
+    syncUI(); if (view) { view.applyMate(); view.applyCompare(); }
+  });
+  $('moveBack').addEventListener('click', () => { view && view.resetMoves(); });
+  REFS.forEach(id => $('cmp-' + id).addEventListener('click', () => {
+    state.compare[id] = !state.compare[id]; syncUI(); view && view.applyCompare();
+  }));
+  [['pen', 'applyPen'], ['ribbon', 'applyRibbon'], ['jacket', 'applyExtras'], ['cal', 'applyExtras']].forEach(q => $(q[0] + '-toggle').addEventListener('click', () => {
+    state[q[0]] = !state[q[0]]; syncUI(); view && view[q[1]]();
+  }));
+  $('openBtn').addEventListener('click', () => { state.open = !state.open; syncUI(); view && view.applyOpen(); });
+  $('prevBtn').addEventListener('click', () => turnPage(-1));
+  $('nextBtn').addEventListener('click', () => turnPage(1));
+  $('pageRange').addEventListener('input', e => gotoPage(curBook().keep[+e.target.value], true));
+  document.addEventListener('keydown', e => {
+    if (!state.open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
+    if (e.key === 'ArrowRight') { turnPage(1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { turnPage(-1); e.preventDefault(); }
+  });
+  syncUI();
+}
+
+/* asking: what people write is kept in the artifact's own store, each person's under their own id */
+
+function syncUI() {
+  const L = curLine(), c = curColor(), p = curProduct(), v = curVariant(), b = curBook();
+  const root = document.documentElement.style;
+  root.setProperty('--stage', c.stage);
+  root.setProperty('--tint', c.cover);
+  root.setProperty('--on-tint', c.onTint);
+  $('title').textContent = L.name;
+  $('gl').setAttribute('aria-label', L.name + ' 3D 모델. 끌어서 돌릴 수 있습니다.');
+  LINES.forEach(x => $('line-' + x.id).setAttribute('aria-pressed', String(x.id === L.id)));
+  L.colors.forEach(x => $('color-' + x.id).setAttribute('aria-pressed', String(x.id === c.id)));
+  L.products.forEach(x => $('product-' + x.id).setAttribute('aria-pressed', String(x.id === p.id)));
+
+  const chips = (box, list, on, pick) => {
+    box.textContent = '';
+    list.forEach((x, k) => {
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'chip'; el.id = x.id;
+      el.textContent = x.label;
+      el.setAttribute('aria-pressed', String(on(x, k)));
+      el.addEventListener('click', () => pick(x, k));
+      box.appendChild(el);
+    });
+  };
+  chips($('variants'), p.variants.map(x => ({ id: 'variant-' + x.id, label: x.label, v: x })), x => x.v.id === v.id, x => {
+    if (state.variant === x.v.id) return;
+    state.variant = x.v.id; state.page = null; syncUI(); view && view.rebuild();
+  });
+  $('variants').hidden = p.variants.length < 2;
+  const base = L.colors.find(x => x.id === c.id), faces = $('faces');     // the two covers of one book
+  faces.hidden = !base.faces;
+  if (base.faces) chips(faces, base.faces.map((f, k) => ({ id: 'face-' + k, label: f.label + ' 표지' })), (x, k) => k === (state.face ? 1 : 0), (x, k) => {
+    if ((state.face ? 1 : 0) === k) return;
+    state.face = k; syncUI(); view && view.applyColor();
+  });
+  chips($('sections'), b.sections.map((x, k) => ({ id: 'section-' + k, label: x[0], at: x[1] })), () => false, x => gotoPage(x.at, true));
+
+  const mates = state.mates.filter(x => x !== p.id && lineOf(x)), nRefs = REFS.filter(id => state.compare[id]).length;
+  LINES.forEach(x => x.products.forEach(q => {
+    const cur = q.id === p.id, el = $('mate-' + q.id);
+    $('cmp-' + q.id).dataset.cur = String(cur);
+    el.disabled = cur;
+    el.setAttribute('aria-pressed', String(!cur && mates.indexOf(q.id) >= 0));
+  }));
+  $('mateNone').disabled = !mates.length && !nRefs;
+  REFS.forEach(id => $('cmp-' + id).setAttribute('aria-pressed', String(state.compare[id])));
+  $('cmpNote').textContent = 'A4 210 × 297 mm, 신용카드 85.6 × 54 mm, '
+    + Object.keys(PHONES).map(k => PHONES[k].ko + ' ' + PHONES[k].w + ' × ' + PHONES[k].h.toFixed(1) + ' mm').join(', ') + '. '
+    + L.tag + p.name + '는 A4 넓이의 ' + Math.round(p.w * p.h / (210 * 297) * 100) + '%입니다.';
+  $('pen-toggle').hidden = !L.pen;
+  $('pen-toggle').setAttribute('aria-pressed', String(state.pen));
+  $('ribbon-toggle').setAttribute('aria-pressed', String(state.ribbon));
+  $('ribbon-toggle').hidden = !L.ribbons;
+  const paper = L.kind === 'paper';
+  $('jacket-toggle').hidden = $('cal-toggle').hidden = !paper;
+  $('jacket-toggle').setAttribute('aria-pressed', String(state.jacket));
+  $('cal-toggle').setAttribute('aria-pressed', String(state.cal));
+  $('buyBtn').href = L.buy;
+  $('buyBtn').setAttribute('aria-label', L.label + ' 구매하러 가기 (새 창)');
+  $('withNote').textContent = (L.pen ? '메탈펜은 가로밴드로 책배에 끼우고, ' : '')
+    + (!L.ribbons ? '' : L.ribbons === 1 ? '가름끈 한 줄은 지금 쓰는 면에 끼워 둡니다.' : '가름끈 두 줄은 이번 달 월간 면과 지금 쓰는 면에 끼워 둡니다.') + (L.note || '')
+    + (paper ? ' 투명 PVC 커버는 벗길 수 있고, 뒤표지에서 이어지는 투명 날개에 미니달력(90 × 210 mm)을 끼워 둡니다. 펼친 화면에서는 날개를 책 오른쪽으로 펴 놓은 모습입니다.' : '');
+  $('openBtn').setAttribute('aria-pressed', String(state.open));
+  $('openBtn').textContent = state.open ? '덮기' : '펼쳐 보기';
+  const colorName = c.label ? c.label + ' 표지' : c.name, nAdd = mates.length + nRefs;
+  $('pick').textContent = p.name + ' · ' + colorName + (mates.length ? ' · 나란히 ' + (mates.length + 1) + '종' : '');
+  $('sum-kind').textContent = p.name + (p.variants.length > 1 ? ' · ' + v.label.split(' · ')[0] : '');
+  $('sum-color').textContent = colorName;
+  $('sum-add').textContent = nAdd ? nAdd + '개 놓음' : '없음';
+  $('sum-with').textContent = [L.pen && state.pen ? '메탈펜' : '', L.ribbons && state.ribbon ? '가름끈' : '', paper && state.jacket ? '투명커버' : '', paper && state.cal ? '미니달력' : ''].filter(Boolean).join(' · ') || (L.ribbons || L.pen || paper ? '모두 뺌' : '없음');
+  $('sum-table').textContent = LINES.reduce((n, x) => n + x.products.length, 0) + '종';
+  syncPager();
+
+  const t = thickness(p, v);
+  $('sum-spec').textContent = p.w + ' × ' + p.h + ' × ' + Math.round(t) + ' mm · ' + v.pages + 'P';
+  const ov = p.over || L.over || [3, 4], use = ['사용', v.label.replace(' · ', ', ')], inner = ['내지', v.pages + 'P · 잉크파인 종이 ' + p.paper + 'g'];
+  const rows = L.id === 'office' ? [
+    ['사이즈', p.w + ' × ' + p.h + ' mm' + (p.ring ? ' <em>내지 기준 · 커버 약 ' + (p.w + ov[0]) + ' × ' + (p.h + ov[1]) + '</em>' : '')],
+    ['두께', Math.round(t) + ' mm <em>상세페이지 기준' + (p.ring ? ' · 링 포함' : '') + '</em>'],
+    inner, use,
+    ['무게', v.weight + ' g'],
+    ['표지', 'PU 커버 · 스티치 마감, 펜홀더'],
+    ['수납', p.pocket],
+    ['제본', p.ring ? '트윈링 제본 · 내지 분리 가능' : '양장 제본 · 180도 펼침'],
+    ['구성', '다이어리, 세트 스티커 · 가름끈 1줄']
+  ] : L.id === 'memo' ? [
+    ['사이즈', p.w + ' × ' + p.h + ' mm <em>표지 ' + (p.w + ov[0]) + ' × ' + (p.h + ov[1]) + '</em>'],
+    ['두께', '약 ' + Math.round(t) + ' mm <em>제품 정보 기준</em>'],
+    inner, use,
+    ['무게', v.weight + ' g'],
+    ['표지', '하드커버 양장 · PU, 박'],
+    ['제본', '사철 제본 · 둥근 책등, 180도 펼침'],
+    ['구성', '다이어리, 전용 북슬립 · 가름끈 1줄']
+  ] : L.kind === 'hard' ? [
+    ['사이즈', p.w + ' × ' + p.h + ' mm <em>표지 ' + (p.w + 3) + ' × ' + (p.h + 4) + '</em>'],
+    ['두께', '약 ' + Math.round(t) + ' mm <em>표지 도면 기준</em>'],
+    ['내지', v.pages + 'P · 종이 ' + p.paper + 'g'],
+    ['사용', v.label.replace(' · ', ', ')],
+    ['표지', '하드커버 · 환양장, 사철 제본'],
+    ['구성', '가름끈 2줄, 고무밴드, 뒤쪽 포켓']
+  ] : L.kind === 'paper' ? [
+    ['사이즈', p.w + ' × ' + p.h + ' mm'],
+    ['두께', '약 ' + Math.round(t) + ' mm <em>제품 정보 기준</em>'],
+    ['내지', v.pages + 'P · 잉크파인 종이 ' + p.paper + 'g'],
+    ['사용', v.label.replace(' · ', ', ') + ', 2주 보기'],
+    ['무게', v.weight + ' g'],
+    ['표지', '컬러 전용지 2장(그림 + 단색), 무독성 투명 PVC 커버'],
+    ['구성', '다이어리, 투명커버, 미니달력, 표지 2종'],
+    ['제본', '반양장 제본, 가름끈 1줄']
+  ] : [
+    ['사이즈', p.w + ' × ' + p.h + ' mm'],
+    ['두께', '약 ' + Math.round(t) + ' mm <em>쪽수로 계산한 값</em>'],
+    ['내지', v.pages + 'P · 잉크파인 종이 ' + p.paper + 'g'],
+    ['사용', v.label.replace(' · ', ', ')],
+    ['무게', v.weight + ' g'],
+    ['표지', 'PU · 반양장 제본, 붙임식 표지'],
+    ['구성', '다이어리, 메탈펜, 스티커']
+  ];
+  $('specs').innerHTML = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
+}
+
+/* ------------------------------------------------------------ inner pages */
+const PAPER = '#fefefc';
+const atlases = new Map();                 // url -> { img, ok, ready }, most recently used last
+function loadAtlas(book, a) {
+  const url = 's/' + book + '-' + String(a).padStart(2, '0') + '.webp';
+  let e = atlases.get(url);
+  if (e) { atlases.delete(url); atlases.set(url, e); return e; }
+  e = { img: new Image(), ok: false, ready: null };
+  e.ready = new Promise(res => { e.img.onload = () => { e.ok = true; res(e); }; e.img.onerror = () => res(e); });
+  e.img.src = url;
+  atlases.set(url, e);
+  if (atlases.size > 4) atlases.delete(atlases.keys().next().value);
+  return e;
+}
+const spreadReady = (v, i) => { const pic = picOf(v.book, i); return pic < 0 ? Promise.resolve() : loadAtlas(v.book, Math.floor(pic / ATLAS_PER)).ready; };
+const pageCanvases = new Map();
+function pageCanvas(p, v, idx, side) {     // one page of a spread (side 0 left, 1 right), shaded toward the gutter
+  const b = BOOKS[v.book], pic = picOf(v.book, idx), key = v.book + ':' + pic + ':' + side;
+  let cv = pageCanvases.get(key);
+  if (cv) return cv;
+  const cw = Math.round(p.w * 2 * b.ppm), ch = Math.round(p.h * b.ppm), pw = cw / 2;
+  cv = document.createElement('canvas'); cv.width = pw; cv.height = ch;
+  const g = cv.getContext('2d');
+  g.fillStyle = PAPER; g.fillRect(0, 0, pw, ch);
+  const e = pic < 0 ? { ok: false } : loadAtlas(v.book, Math.floor(pic / ATLAS_PER));
+  if (e.ok) {
+    const c = pic % ATLAS_PER;
+    g.drawImage(e.img, (c % ATLAS_COLS) * cw + side * pw, Math.floor(c / ATLAS_COLS) * ch, pw, ch, 0, 0, pw, ch);
+  }
+  const gw = 16 * b.ppm;
+  const grad = side === 0 ? g.createLinearGradient(pw, 0, pw - gw, 0) : g.createLinearGradient(0, 0, gw, 0);
+  grad.addColorStop(0, 'rgba(70,62,52,.2)'); grad.addColorStop(.35, 'rgba(70,62,52,.06)'); grad.addColorStop(1, 'rgba(70,62,52,0)');
+  g.fillStyle = grad; g.fillRect(side === 0 ? pw - gw : 0, 0, gw, ch);
+  if (e.ok) {                              // a page drawn before its picture arrived is drawn again later
+    pageCanvases.set(key, cv);
+    if (pageCanvases.size > 10) pageCanvases.delete(pageCanvases.keys().next().value);
+  }
+  return cv;
+}
+
+/* ------------------------------------------------------- canvas textures */
+const NUM_FONT = '"Montserrat", "IBM Plex Sans KR", "Helvetica Neue", Arial, sans-serif';
+const SPINE_FONT = '"Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+function txt(g, s, x, y, size, weight, color, align) {
+  g.font = (weight || 400) + ' ' + size + 'px ' + NUM_FONT;
+  g.fillStyle = color || '#7f7f7d';
+  g.textAlign = align || 'left';
+  g.textBaseline = 'alphabetic';
+  g.fillText(s, x, y);
+}
+
+function drawSpine(T, H, c, dated) {
+  const k = 10;
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(32, Math.round(T * k)); cv.height = Math.round(H * k);
+  const g = cv.getContext('2d');
+  g.fillStyle = c.cover; g.fillRect(0, 0, cv.width, cv.height);
+  const fs = Math.min(4.3, T * 0.3) * k;
+  const text = dated ? '2027 • 나의 이야기' : '• 나의 이야기 •';
+  g.save();
+  g.translate(cv.width / 2, cv.height * 0.085);
+  g.rotate(Math.PI / 2);                   // reads top to bottom, letter tops toward the front cover
+  g.font = fs + 'px ' + SPINE_FONT;
+  if ('letterSpacing' in g) g.letterSpacing = (fs * 0.05) + 'px';
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.fillStyle = c.id === 'black' ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.38)';
+  g.fillText(text, k * 0.1, k * 0.14);     // lower lip of the press catches light
+  g.fillStyle = c.deboss;
+  g.fillText(text, 0, 0);
+  g.restore();
+  return cv;
+}
+
+function grainCanvas() {                   // fine PU grain, used as a bump map
+  const S = 256, cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#808080'; g.fillRect(0, 0, S, S);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 1500; i++) {
+    const x = rnd() * S, y = rnd() * S, r = 2 + rnd() * 5, a0 = rnd() * 6.28, a1 = a0 + 1 + rnd() * 2.4;
+    g.strokeStyle = rnd() > .35 ? 'rgba(40,40,40,' + (.10 + rnd() * .16) + ')' : 'rgba(215,215,215,' + (.08 + rnd() * .12) + ')';
+    g.lineWidth = .6 + rnd() * .9;
+    for (let ox = -S; ox <= S; ox += S) for (let oy = -S; oy <= S; oy += S) {
+      if (x + ox < -8 || x + ox > S + 8 || y + oy < -8 || y + oy > S + 8) continue;
+      g.beginPath(); g.arc(x + ox, y + oy, r, a0, a1); g.stroke();
+    }
+  }
+  return cv;
+}
+function ribCanvas() {                     // a ribbed elastic band, ten ribs across
+  const cv = document.createElement('canvas'); cv.width = 80; cv.height = 4;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 80, 4);
+  for (let i = 0; i < 10; i++) { g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(i * 8 + 6, 0, 2, 4); g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(i * 8 + 4, 0, 2, 4); }
+  return cv;
+}
+function edgeCanvas() {                    // faint sheet lines on the painted edges
+  const cv = document.createElement('canvas'); cv.width = 8; cv.height = 32;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 8, 32);
+  g.fillStyle = 'rgba(0,0,0,.07)';
+  for (let y = 0; y < 32; y += 4) g.fillRect(0, y, 8, 1);
+  return cv;
+}
+
+/* -------------------------------------------------------------------- 3D */
+function init3D() {
+  const canvas = $('gl'), stage = $('stage');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+  } catch (e) {
+    try {                                  // some GPUs refuse an antialiased context
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, alpha: true });
+    } catch (e2) {
+      fail('WebGL 꺼짐 또는 미지원');
+      return null;
+    }
+  }
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(26, 1, 20, 40000);        // far enough for every diary stood in one row
+  const lin = hex => new THREE.Color(hex).convertSRGBToLinear();
+  const repaints = [];                     // canvas decals, drawn again once the web fonts arrive
+
+  // soft studio surround, for the ambient fill and the pen's reflections
+  (function () {
+    const s = new THREE.Scene();
+    s.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), new THREE.MeshBasicMaterial({ color: 0x8c8c8c, side: THREE.BackSide })));
+    const lightPanel = (w, h, x, y, z, c) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+      m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
+    };
+    lightPanel(7, 7, 0, 4.9, 0, 0xffffff);
+    lightPanel(4, 7, -4.9, 1, 2, 0xffffff);
+    lightPanel(3, 5, 4.9, 0, -1, 0xd0d0d0);
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(s, 0.05).texture;
+    pm.dispose();
+  })();
+
+  const key = new THREE.DirectionalLight(0xffffff, 0.5);
+  key.position.set(-240, 600, 420);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = -330; key.shadow.camera.right = 330;
+  key.shadow.camera.top = 330; key.shadow.camera.bottom = -330;
+  key.shadow.camera.near = 100; key.shadow.camera.far = 1700;
+  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.5; key.shadow.radius = 7;
+  scene.add(key, key.target);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.1);
+  fill.position.set(320, 180, 300);
+  scene.add(fill);
+
+  // soft contact shadows on the floor
+  const blobTex = new THREE.CanvasTexture((function () {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const g = cv.getContext('2d');
+    g.shadowColor = '#000'; g.shadowBlur = 38; g.shadowOffsetX = 512;
+    g.fillRect(72 - 512, 72, 112, 112);
+    return cv;
+  })());
+  const makeBlob = () => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, color: 0x1c1a17 }));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = -1; scene.add(m); return m;
+  };
+  const bookBlob = makeBlob(), penBlob = makeBlob();
+
+  /* materials */
+  const grain = new THREE.CanvasTexture(grainCanvas());
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.repeat.set(1 / 26, 1 / 26); grain.anisotropy = maxAniso;
+  const edgeTexs = [0, 1].map(() => {      // one per stack: the stacks change thickness as pages turn
+    const t = new THREE.CanvasTexture(edgeCanvas());
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 6, 1);
+    t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+    return t;
+  });
+
+  const coverMat = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, bumpMap: grain, bumpScale: 0.09 });
+  const coverSideMat = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0 });
+  const edgeMats = edgeTexs.map(t => new THREE.MeshStandardMaterial({ roughness: 0.92, map: t }));
+  const pageMats = [0, 1].map(() => new THREE.MeshStandardMaterial({ roughness: 0.95, color: lin('#e4e4e4') }));
+  const sheetMats = [THREE.FrontSide, THREE.BackSide].map(s => new THREE.MeshStandardMaterial({ roughness: 0.95, color: lin('#e4e4e4'), side: s }));
+  const wallMat = new THREE.MeshStandardMaterial({ roughness: 0.95, color: lin('#d9d8d4') });
+  const spineMat = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide });
+  const bandMat = new THREE.MeshStandardMaterial({ roughness: 0.95, transparent: true });
+  const bandTex = new THREE.CanvasTexture(ribCanvas());
+  bandTex.encoding = THREE.sRGBEncoding; bandTex.anisotropy = maxAniso;
+  const cornerBandMat = new THREE.MeshStandardMaterial({ roughness: 0.9, transparent: true, side: THREE.DoubleSide, map: bandTex });
+  const ringMat = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.45 }), loopMat = new THREE.MeshStandardMaterial({ roughness: 0.95 });
+  let ringG = null;                         // the twin rings of a ring-bound block
+  function stitchTex(W, H, rc, col) {       // the seam sewn round a PU cover, a little in from its edge
+    const k = 6, cv = document.createElement('canvas'), m = 2.6, r = Math.max(0.6, rc - 2);
+    cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+    const g = cv.getContext('2d'); g.scale(k, k);
+    g.strokeStyle = col; g.lineWidth = 0.5; g.lineCap = 'round'; g.setLineDash([2.1, 1.3]);
+    g.beginPath(); g.moveTo(m + r, m); g.arcTo(W - m, m, W - m, H - m, r); g.arcTo(W - m, H - m, m, H - m, r); g.arcTo(m, H - m, m, m, r); g.arcTo(m, m, W - m, m, r); g.closePath(); g.stroke();
+    const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+    return t;
+  }
+  const foilOpts = { roughness: 0.42, metalness: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  const foilMat = new THREE.MeshStandardMaterial(foilOpts), backMat = new THREE.MeshStandardMaterial(foilOpts);   // backMat: the printed back of a paper cover
+  // two ribbons, each in four states: the tail, the strip on an open spread, and pulled out (closed and open book)
+  const ribbonMats = [0, 1].map(k => [0, 1, 2, 3].map(j => {
+    return new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, transparent: j > 0 });
+  }));
+  const penFlatMat = new THREE.MeshStandardMaterial({ roughness: 0.46, metalness: 0.22, flatShading: true });
+  const penRoundMat = new THREE.MeshStandardMaterial({ roughness: 0.46, metalness: 0.22 });
+
+  /* book */
+  const book = new THREE.Group();
+  const halves = [new THREE.Group(), new THREE.Group()];     // 0 = front cover side, 1 = back
+  const spineG = new THREE.Group(), bandG = new THREE.Group(), ribOutG = new THREE.Group(), sheet = new THREE.Group();
+  book.add(halves[0], halves[1], spineG, bandG, ribOutG, sheet);
+  scene.add(book);
+  sheet.visible = false;
+  // the clear PVC jacket of a paper cover: see-through, with a sheen and a welded seam round the edge
+  const jacketTex = new THREE.CanvasTexture((function () {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 360;
+    const g = cv.getContext('2d'), sh = g.createLinearGradient(0, 0, 256, 360);
+    g.fillStyle = 'rgba(255,255,255,0.09)'; g.fillRect(0, 0, 256, 360);
+    [[0.16, 0], [0.27, 0.24], [0.34, 0.05], [0.58, 0], [0.68, 0.13], [0.76, 0]].forEach(q => sh.addColorStop(q[0], 'rgba(255,255,255,' + q[1] + ')'));
+    g.fillStyle = sh; g.fillRect(0, 0, 256, 360);
+    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2.5; g.strokeRect(3, 3, 250, 354);
+    g.strokeStyle = 'rgba(120,120,120,0.18)'; g.lineWidth = 1; g.strokeRect(1, 1, 254, 358);
+    return cv;
+  })());
+  jacketTex.encoding = THREE.sRGBEncoding;
+  const clear = () => new THREE.MeshBasicMaterial({ map: jacketTex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const jacketMat = clear(), flapMat = clear();
+  const FLAP_W = 96, CAL = { w: 90, h: 210 };
+  let jackets = [], wrap = null, flapG = null, calMesh = null, hinge = null, jS = state.jacket ? 1 : 0, cS = state.cal ? 1 : 0;
+  const flapOut = () => curLine().kind === 'paper' && (state.jacket || state.cal) ? FLAP_W + 8 : 0;   // room the opened flap takes beside the book
+  function drawCal(g, w, h) {               // months 1 to 6 of 2027 down one face, a column of room for notes beside them
+    const ink = '#8d8f86', hue = '#9fb46c', rowH = (h - 12) / 6;
+    g.fillStyle = '#f7f7f2'; g.fillRect(0, 0, w, h);
+    g.textBaseline = 'middle';
+    for (let m = 0; m < 6; m++) {
+      const y0 = 6 + rowH * m, first = new Date(2027, m, 1).getDay(), days = new Date(2027, m + 1, 0).getDate();
+      g.strokeStyle = 'rgba(120,124,112,.45)'; g.lineWidth = 0.18;
+      if (m) { g.beginPath(); g.moveTo(6, y0); g.lineTo(w - 6, y0); g.stroke(); }
+      g.beginPath(); g.moveTo(46, y0 + 5); g.lineTo(46, y0 + rowH - 4); g.stroke();
+      g.textAlign = 'left'; g.fillStyle = hue; g.font = '500 4.4px Montserrat, sans-serif';
+      g.fillText(String(m + 1), 9, y0 + 7);
+      g.font = '500 2px Montserrat, sans-serif'; g.textAlign = 'center';
+      'SMTWTFS'.split('').forEach((d, k) => { g.fillStyle = k ? ink : hue; g.fillText(d, 10.5 + k * 5, y0 + 12.5); });
+      for (let d = 1; d <= days; d++) {
+        const k = (first + d - 1) % 7, r = Math.floor((first + d - 1) / 7);
+        g.fillStyle = k ? ink : hue; g.fillText(String(d), 10.5 + k * 5, y0 + 16.2 + r * 3.1);
+      }
+    }
+  }
+  let dims = null, spineMesh = null, foil = null, backArt = null, spineTag = '', parts = [], ribs = [], sheetGeo = null, sheetS = [], sheetY = [];
+  let cur = 0, flip = null, reqId = 0;     // the spread on show, the turn in progress
+  let BULGE = 1.0, COVER_T = 1.6;          // the spine's swell and one cover's thickness, by kind of binding
+  const PEN_R = 4.6, PEN_A = PEN_R * 0.866, BAND_R = 0.85, BEVEL = 0.3, PMIN = 0.35;
+
+  function halfShape(xOuter, halfH, r) {    // rounded on the fore-edge corners only
+    const s = new THREE.Shape(), sg = Math.sign(xOuter);
+    s.moveTo(0, -halfH);
+    s.lineTo(xOuter - sg * r, -halfH);
+    s.quadraticCurveTo(xOuter, -halfH, xOuter, -halfH + r);
+    s.lineTo(xOuter, halfH - r);
+    s.quadraticCurveTo(xOuter, halfH, xOuter - sg * r, halfH);
+    s.lineTo(0, halfH);
+    s.lineTo(0, -halfH);
+    return s;
+  }
+  function clearGroup(g) {
+    for (let i = g.children.length - 1; i >= 0; i--) {
+      const o = g.children[i];
+      o.traverse(n => { if (n.geometry) n.geometry.dispose(); });
+      g.remove(o);
+    }
+  }
+  function setTex(mat, cv, cfg) {
+    if (mat.map) mat.map.dispose();
+    const t = new THREE.CanvasTexture(cv);
+    t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+    if (cfg) cfg(t);
+    mat.map = t; mat.needsUpdate = true;
+  }
+
+  function paintBase(side, idx) {           // the page lying on top of one stack
+    setTex(pageMats[side], pageCanvas(curProduct(), curVariant(), idx, side), t => {
+      t.repeat.set(1 / dims.Wp, 1 / dims.Hp);              // extrude caps carry mm as uv
+      t.offset.set(side === 0 ? 1 : 0, 0.5);
+    });
+  }
+  function paintPages() { if (dims) { paintBase(0, cur); paintBase(1, cur); } }
+  // cover art cut from the cover files. Hardcovers: the foil alone, c/<art>-<colour>-f.png (front) and -s.png (spine).
+  // Paper covers: the whole printed sheet, c/ilike-<cover>-f.webp, -s.webp and -b.webp (back).
+  const artUrl = (L, p, c, part, v) => L.kind === 'paper' ? 'c/ilike-' + c.art + '-' + part + '.webp' : L.mono ? 'c/' + ((v && v.art) || p.art) + '-' + part + '.png' : 'c/' + p.art + '-' + c.id + '-' + part + '.png';
+  const pics = new Map(), arts = new Map();
+  function loadImg(url) {
+    let q = pics.get(url);
+    if (!q) { q = new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url; }); pics.set(url, q); }
+    return q;
+  }
+  function artTex(url) {
+    let q = arts.get(url);
+    if (!q) {
+      q = loadImg(url).then(im => {
+        if (!im) return null;
+        const t = new THREE.Texture(im);
+        t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso; t.needsUpdate = true;
+        return t;
+      });
+      arts.set(url, q);
+    }
+    return q;
+  }
+  function paintSpine() {
+    if (!dims) return;
+    const c = curColor(), p = curProduct();
+    if (curLine().kind === 'soft') { spineTag = ''; setTex(spineMat, drawSpine(dims.T, dims.H, c, !!curVariant().start)); return; }
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(dims.T * 10); cv.height = Math.round(dims.H * 10);
+    const g = cv.getContext('2d');
+    g.fillStyle = c.cover; g.fillRect(0, 0, cv.width, cv.height);
+    setTex(spineMat, cv);
+    const L = curLine(), wide = dims.T;
+    if (L.stitch || (L.mono && !L.spineArt)) { spineTag = ''; return; }     // a plain spine
+    const url = artUrl(L, p, c, 's', curVariant()), tag = spineTag = url;
+    loadImg(url).then(im => {
+      if (!im || spineTag !== tag) return;
+      if (L.mono) {                         // one-colour art: tinted with the foil, and kept to its own width on a thicker spine
+        const t = document.createElement('canvas'), q = t.getContext('2d'), w = cv.width * Math.min(1, L.spineArt / wide);
+        t.width = im.width; t.height = im.height;
+        q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = c.foil; q.fillRect(0, 0, t.width, t.height);
+        g.drawImage(t, (cv.width - w) / 2, 0, w, cv.height);
+      } else g.drawImage(im, 0, 0, cv.width, cv.height);
+      setTex(spineMat, cv);
+    });
+  }
+  function paintFoil() {
+    const L = curLine(), c = curColor();
+    foilMat.color = lin(L.mono ? c.foil : '#ffffff'); backMat.color = lin(L.mono ? c.foil : '#ffffff');
+    [[foil, foilMat, 'f'], [backArt, backMat, 'b']].forEach(q => {
+      const mesh = q[0], mat = q[1];
+      if (!mesh) return;
+      const drop = () => { if (mat.userData.own && mat.map) mat.map.dispose(); mat.userData.own = false; mat.userData.key = ''; };
+      if (L.stitch) {                       // no art: the seam is drawn
+        const key = 'stitch:' + dims.W + ':' + dims.H + ':' + c.stitch;
+        mesh.userData.url = key;
+        if (mat.userData.key !== key) { drop(); mat.map = stitchTex(dims.W, dims.H, dims.rc, c.stitch); mat.userData.own = true; mat.userData.key = key; mat.needsUpdate = true; }
+        mesh.visible = true;
+        return;
+      }
+      const url = artUrl(L, curProduct(), c, q[2], curVariant());
+      mesh.visible = false; mesh.userData.url = url;
+      artTex(url).then(t => { if (!t || (q[2] === 'f' ? foil : backArt) !== mesh || mesh.userData.url !== url) return; drop(); mat.map = t; mat.needsUpdate = true; mesh.visible = true; });
+    });
+  }
+  // The hardcover's elastic band crosses the lower fore-edge corner. Frame: x from the spine, y up, front cover at +z.
+  function cornerBandGeo(w, h, t, d, bw) {
+    const e = 0.5, a = bw * Math.SQRT1_2, zf = t / 2 + e, yb = -h / 2 - e, xe = w + e;
+    const x0 = w - d - a, x1 = w - d + a, y0 = -h / 2 + d - a, y1 = -h / 2 + d + a;
+    const quads = [
+      [[x0, yb, zf], [x1, yb, zf], [xe, y0, zf], [xe, y1, zf]],        // across the front corner
+      [[xe, y1, zf], [xe, y0, zf], [xe, y0, -zf], [xe, y1, -zf]],      // over the fore-edge
+      [[xe, y1, -zf], [xe, y0, -zf], [x1, yb, -zf], [x0, yb, -zf]],    // across the back corner
+      [[x0, yb, -zf], [x1, yb, -zf], [x1, yb, zf], [x0, yb, zf]]       // under the foot
+    ];
+    const pos = [], uv = [], idx = [];
+    quads.forEach((q, i) => {
+      q.forEach((v, j) => { pos.push(v[0], v[1], v[2]); uv.push(j === 0 || j === 3 ? 0 : 1, j < 2 ? 0 : 1); });
+      idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }
+
+  function buildBand() {
+    clearGroup(bandG);
+    if (curLine().kind === 'paper' || curLine().band === false) return;   // no band on a paper cover, nor on these
+    if (curLine().hard) {
+      const turn = new THREE.Group(), mesh = new THREE.Mesh(cornerBandGeo(dims.W, dims.H, dims.T, curProduct().bandAt, 10), cornerBandMat);
+      turn.rotation.y = -Math.PI / 2;                      // that frame, into the book's
+      mesh.castShadow = true;
+      turn.add(mesh); bandG.add(turn);
+      return;
+    }
+    const T = dims.T, W = dims.W, y = dims.yb, m = BAND_R + 0.2;
+    const xf = -T / 2 - m, xb = T / 2 + m, zS = -(BULGE + m);
+    const pts = [[0, zS], [-T * 0.36, zS + 0.05], [xf, 2.2], [xf, W * 0.33], [xf, W * 0.66], [xf, W - 2.6]];
+    if (penOn()) {                         // the pen rides on the fore-edge and the band goes round it
+      const zo = dims.Wp + 0.25 + PEN_A * 2 + m;
+      pts.push([-T / 2 - m * 0.3, W + m * 0.8], [-PEN_R * 0.52, zo], [0, zo], [PEN_R * 0.52, zo], [T / 2 + m * 0.3, W + m * 0.8]);
+    } else {
+      pts.push([-T / 2 + 0.7, W + m], [0, W + m], [T / 2 - 0.7, W + m]);
+    }
+    pts.push([xb, W - 2.6], [xb, W * 0.66], [xb, W * 0.33], [xb, 2.2], [T * 0.36, zS + 0.05]);
+    const curve = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q[0], y, q[1])), true, 'centripetal');
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 260, BAND_R, 8, true), bandMat);
+    mesh.castShadow = true;
+    bandG.add(mesh);
+  }
+
+  function buildSheet() {                   // the leaf that turns: a strip of quads from the gutter to the fore-edge
+    clearGroup(sheet);
+    const Wp = dims.Wp, Hp = dims.Hp, rc = dims.rp;
+    sheetS = []; sheetY = [];
+    for (let i = 0; i <= 20; i++) sheetS.push((Wp - rc) * i / 20);
+    for (let i = 1; i <= 6; i++) sheetS.push(Wp - rc + rc * i / 6);
+    sheetS.forEach(s => sheetY.push(Hp / 2 - (s > Wp - rc ? rc - Math.sqrt(Math.max(0, rc * rc - Math.pow(s - (Wp - rc), 2))) : 0)));
+    const n = sheetS.length, pos = new Float32Array(n * 6), uv = new Float32Array(n * 4), idx = [];
+    for (let i = 0; i < n; i++) {
+      uv[i * 4] = uv[i * 4 + 2] = sheetS[i] / Wp;
+      uv[i * 4 + 1] = 0.5 - sheetY[i] / Hp; uv[i * 4 + 3] = 0.5 + sheetY[i] / Hp;
+      if (i) idx.push(i * 2 - 2, i * 2, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2 - 1);
+    }
+    sheetGeo = new THREE.BufferGeometry();
+    sheetGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    sheetGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    sheetGeo.setIndex(idx);
+    const a = new THREE.Mesh(sheetGeo, sheetMats[0]), b = new THREE.Mesh(sheetGeo, sheetMats[1]);
+    a.castShadow = true; a.frustumCulled = b.frustumCulled = false;
+    sheet.add(a, b);
+    bendSheet(0, 0);
+  }
+  function bendSheet(aH, aT) {              // the leaf's slope runs from aH at the gutter to aT at its free edge
+    const pos = sheetGeo.attributes.position, Wp = dims.Wp;
+    let x = Math.cos(aH) * dims.g, z = Math.sin(aH) * dims.g;     // a ring-bound leaf starts a little out from the gutter
+    for (let i = 0; i < sheetS.length; i++) {
+      if (i) {
+        const ds = sheetS[i] - sheetS[i - 1], a = aH + (aT - aH) * ((sheetS[i] + sheetS[i - 1]) / 2 / Wp);
+        x += Math.cos(a) * ds; z += Math.sin(a) * ds;
+      }
+      pos.setXYZ(i * 2, x, -sheetY[i], z); pos.setXYZ(i * 2 + 1, x, sheetY[i], z);
+    }
+    pos.needsUpdate = true;
+    sheetGeo.computeVertexNormals();
+  }
+
+  function rebuild() {
+    const L = curLine(), p = curProduct(), v = curVariant(), b = BOOKS[v.book], hard = L.hard, paper = L.kind === 'paper';
+    COVER_T = p.ct || L.ct || (hard ? 2.0 : paper ? 0.7 : 1.6); BULGE = p.bulge != null ? p.bulge : L.bulge != null ? L.bulge : hard ? 1.5 : paper ? 0 : 1.0;
+    const ov = p.over || L.over || [3, 4];
+    // a soft cover is sold by its cover size, a hardcover by its page size: the boards stand proud of the pages.
+    // a paper cover is cut flush with the pages, and its clear jacket stands a little proud of both
+    const W = hard ? p.w + ov[0] : paper ? p.w + 1 : p.w, H = hard ? p.h + ov[1] : paper ? p.h + 1.5 : p.h, T = thickness(p, v);
+    const Wp = hard || paper ? p.w : W - 1.5, Hp = hard || paper ? p.h : H - 3, rc = p.rc || L.rc || (hard ? 5 : paper ? 1.4 : 7), rp = p.rp || L.rp || (hard ? 8 : paper ? 0.6 : 5);
+    // ring-bound: the pages hang on rings at the gutter, a little out from it
+    const air = p.block ? Math.max(0, (T - COVER_T * 2 - p.block) / 2) : 0;      // rings hold the covers apart from the paper
+    const ringR = p.ring ? (T - COVER_T * 2) / 2 - 0.9 : 0, gap = p.ring ? ringR - 3 : 0;
+    dims = { W: W, H: H, T: T, Wp: Wp, Hp: Hp, P: T - COVER_T * 2 - air * 2, air: air, n: b.n, yb: -H * 0.04, book: v.book, rp: rp, rc: rc, g: gap, ringR: ringR };
+    flip = null; sheet.visible = false; reqId++;
+    cur = state.page = curPage();
+    halves.forEach(clearGroup); clearGroup(spineG); clearGroup(ribOutG);
+    parts = []; ribs = [];
+
+    halves.forEach((half, i) => {
+      const sg = i === 0 ? -1 : 1;
+      const cover = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(halfShape(sg * W, H / 2, rc), { depth: COVER_T - BEVEL * 2, bevelEnabled: true, bevelThickness: BEVEL, bevelSize: BEVEL, bevelOffset: -BEVEL, bevelSegments: 3, curveSegments: 10 }),
+        [coverMat, coverSideMat]);
+      cover.castShadow = cover.receiveShadow = true;
+      // the stack is one unit deep and scaled to its thickness, which changes as pages turn
+      const pages = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(halfShape(sg * Wp, Hp / 2, rp), { depth: 1, bevelEnabled: false, curveSegments: 8 }),
+        [pageMats[i], edgeMats[i]]);
+      pages.castShadow = pages.receiveShadow = true;
+      pages.position.x = sg * gap;
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, Hp), coverSideMat);   // the back of the block, which the cover's spine is glued to
+      wall.rotation.y = -sg * Math.PI / 2; wall.position.x = -sg * 0.03; wall.visible = !gap;
+      half.add(cover, pages, wall);
+      parts.push({ cover: cover, pages: pages, wall: wall });
+    });
+    foil = backArt = null;
+    if (hard || paper) {                    // the foil stamp, or the printed sheet, rides on the front cover's outer face
+      foil = new THREE.Mesh(new THREE.PlaneGeometry(W, H), foilMat);
+      foil.rotation.y = Math.PI; foil.position.set(-W / 2, 0, -BEVEL - 0.03); foil.visible = false;
+      parts[0].cover.add(foil);
+    }
+    if (hard && (L.stitch || L.mono)) {     // the back cover carries the seam too, or the maker's mark
+      backArt = new THREE.Mesh(new THREE.PlaneGeometry(W, H), backMat);
+      backArt.rotation.y = Math.PI; backArt.position.set(W / 2, 0, -BEVEL - 0.03); backArt.visible = false;
+      parts[1].cover.add(backArt);
+    }
+    ringG = null;
+    if (gap) {                              // twin rings: pairs of wire loops down the gutter
+      ringG = new THREE.Group();
+      const tor = new THREE.TorusGeometry(ringR, 0.5, 8, 28), n = Math.floor((Hp - 14) / 8.47);
+      for (let i = 0; i < n; i++) [-0.95, 0.95].forEach(d => {
+        const m = new THREE.Mesh(tor, ringMat);
+        m.rotation.x = Math.PI / 2; m.position.y = (i - (n - 1) / 2) * 8.47 + d; m.castShadow = true;
+        ringG.add(m);
+      });
+      halves[1].add(ringG);
+    }
+    if (L.loop) {                           // the pen loop on the back cover's fore-edge
+      const lp = new THREE.Mesh(new THREE.BoxGeometry(9, 23, 2.2), loopMat);
+      lp.position.set(W + 2.5, H * 0.17, (COVER_T - BEVEL * 2) / 2); lp.castShadow = true;
+      parts[1].cover.add(lp);
+    }
+    jackets = []; wrap = flapG = calMesh = null;
+    if (paper) {
+      backArt = new THREE.Mesh(new THREE.PlaneGeometry(W, H), backMat);
+      backArt.rotation.y = Math.PI; backArt.position.set(W / 2, 0, -BEVEL - 0.03); backArt.visible = false;
+      parts[1].cover.add(backArt);
+      // the clear jacket: a sheet over each cover, a strip round the fore-edge of the pages behind the flap,
+      // and the flap itself, which comes off the back cover and holds the mini calendar
+      [0, 1].forEach(k => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.6, H + 2), jacketMat);
+        m.rotation.y = Math.PI; m.position.set((k ? 1 : -1) * (W / 2 + 0.3), 0, -BEVEL - 0.15); m.renderOrder = 3;
+        parts[k].cover.add(m); jackets.push(m);
+      });
+      wrap = new THREE.Mesh(new THREE.PlaneGeometry(1, H + 2), jacketMat);
+      wrap.rotation.y = Math.PI / 2; wrap.position.x = Wp + 0.9; wrap.renderOrder = 3;
+      flapG = new THREE.Group();
+      const flap = new THREE.Mesh(new THREE.PlaneGeometry(FLAP_W, H + 2), flapMat);
+      flap.renderOrder = 4;
+      calMesh = decal(CAL.w, CAL.h, 6, drawCal, { roughness: 0.92, transparent: true });
+      calMesh.position.x = -(FLAP_W - CAL.w) / 2 + 2; calMesh.renderOrder = 2;
+      flapG.add(flap, calMesh);
+      halves[1].add(wrap, flapG);
+    }
+    // the fold of the spine, seen at the head and the foot of the gutter when the book lies open
+    hinge = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, H, 14), coverSideMat);
+    halves[1].add(hinge);
+
+    // ribbons: both are sewn in at the head of the spine
+    [0, 1].slice(0, L.ribbons).forEach(k => {
+      const rw = L.ribbonW, len = k === 0 ? 26 : 20, RL = Hp + len, m = ribbonMats[k];
+      const ts = new THREE.Shape();
+      ts.moveTo(-rw / 2, 0); ts.lineTo(rw / 2, 0); ts.lineTo(rw / 2, -len); ts.lineTo(-rw / 2, -len + 2.6); ts.lineTo(-rw / 2, 0);
+      const tail = new THREE.Mesh(new THREE.ShapeGeometry(ts), m[0]);
+      tail.castShadow = true;
+      const pivot = new THREE.Group(); pivot.add(tail);
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(rw, Hp), m[1]);  // lying down the gutter of the spread it marks
+      strip.position.set(2 + gap, 0, 0.12); strip.rotation.z = 0.012;
+      halves[1].add(strip, pivot);
+      const long = () => new THREE.PlaneGeometry(rw, RL);
+      const outC = new THREE.Group(), hang = new THREE.Mesh(long(), m[2]);   // pulled out, book standing: down the spine
+      hang.position.y = -RL / 2; hang.castShadow = true;
+      outC.add(hang); outC.position.set((k ? 1 : -1) * (T / 2 - rw / 2 - 0.9), H / 2 - 0.5, -(BULGE + 2.2)); outC.rotation.z = k ? 0.02 : -0.02;   // either side of the spine lettering
+      const outO = new THREE.Group(), lie = new THREE.Mesh(long(), m[3]);    // pulled out, book open: on the desk past the head
+      lie.position.y = RL / 2;
+      outO.add(lie); outO.position.set(k ? 1.6 : -1.6, H / 2 + 0.2, -T / 2 + 0.35 + k * 0.08); outO.rotation.z = k ? -1.08 : 1.14;
+      ribOutG.add(outC, outO);
+      ribs.push({ at: b.marks[L.ribbons === 1 ? 1 : k], len: len, pivot: pivot, strip: strip, outC: outC, outO: outO });
+    });
+
+    const sgeo = new THREE.PlaneGeometry(T, H, 16, 1);
+    const pos = sgeo.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) / (T / 2); pos.setZ(i, BULGE * (1 - x * x)); }
+    sgeo.computeVertexNormals();
+    spineMesh = new THREE.Mesh(sgeo, spineMat);
+    spineMesh.rotation.y = Math.PI;
+    spineMesh.castShadow = true;
+    spineG.add(spineMesh);
+
+    pen.visible = penOn();
+    buildBand();
+    buildSheet();
+    buildMates();
+    paintPages(); applyColor();
+    const mine = v.book, at = cur;          // the pictures arrive after the first paint
+    spreadReady(v, cur).then(() => { if (dims.book === mine && cur === at && !flip) paintPages(); preload(); });
+    fitCamera();
+  }
+
+  /* turning pages */
+  function preload() { const v = curVariant(); [cur - 1, cur + 1].forEach(i => { if (i >= 0 && i < dims.n) spreadReady(v, i); }); }
+  function goTo(i) {
+    if (!dims) return;
+    const my = ++reqId, v = curVariant();
+    endFlip();
+    if (i === cur) return;
+    spreadReady(v, i).then(() => {
+      if (my !== reqId) return;
+      endFlip();
+      if (!state.open || tOpen < 1 || reduced) { cur = i; paintPages(); preload(); return; }
+      const p = curProduct(), dir = i > cur ? 1 : -1, n1 = dims.n - 1;
+      flip = { from: cur, to: i, dir: dir, t: 0, dur: 0.78, f0: cur / n1, f1: i / n1 };
+      // the leaf shows the page that leaves on one face and the page that arrives on the other
+      setTex(sheetMats[0], pageCanvas(p, v, dir > 0 ? cur : i, 1));
+      setTex(sheetMats[1], pageCanvas(p, v, dir > 0 ? i : cur, 0), t => { t.repeat.x = -1; t.offset.x = 1; });
+      paintBase(dir > 0 ? 1 : 0, i);       // and the stack it lifts from shows the page under it
+      sheet.visible = true;
+    });
+  }
+  function endFlip() {
+    if (!flip) return;
+    cur = flip.to; flip = null; sheet.visible = false;
+    paintPages(); preload();
+  }
+
+  /* pen: a hexagonal barrel in the cover colour, clip and knock included */
+  const pen = new THREE.Group();
+  (function () {
+    const add = (geo, mat, x, y) => { const m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y, 0); m.castShadow = true; pen.add(m); return m; };
+    add(new THREE.CylinderGeometry(PEN_R, PEN_R, 112, 6), penFlatMat, 0, 6);            // flats face +x and -x
+    add(new THREE.CylinderGeometry(PEN_R, 1.5, 13, 6), penFlatMat, 0, -56.5);
+    add(new THREE.CylinderGeometry(1.5, 1.1, 1.6, 16), penRoundMat, 0, -63.8);
+    add(new THREE.CylinderGeometry(3.3, 3.3, 1.6, 24), penRoundMat, 0, 62.8);
+    add(new THREE.CylinderGeometry(3.75, 3.75, 8.4, 24), penRoundMat, 0, 67.8);
+    add(new THREE.BoxGeometry(1.0, 36, 3.0), penRoundMat, PEN_A + 1.3, 39);
+    add(new THREE.BoxGeometry(1.7, 4, 3.0), penRoundMat, PEN_A + 0.55, 56);
+  })();
+  scene.add(pen);
+
+  /* size references: A4 paper, a payment card, two phones */
+  const A4 = { w: 210, h: 297 }, CARD = { w: 85.6, h: 53.98, t: 0.76 }, GAP = 16;
+  function rr(g, x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function slabShape(w, h, r) {
+    const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+    s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+    return s;
+  }
+  function decal(w, h, k, draw, opts) {      // a face drawn in mm on a canvas
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding; tex.anisotropy = maxAniso;
+    const paint = () => {
+      const g = cv.getContext('2d');
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.save(); g.scale(k, k); draw(g, w, h); g.restore();
+      tex.needsUpdate = true;
+    };
+    paint(); repaints.push(paint);
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial(Object.assign({ map: tex }, opts)));
+  }
+  // the maker's mark on the barrel, on the flat beside the clip, reading toward the knock
+  (function () {
+    const logo = decal(2.6, 13, 40, (g, w, h) => {
+      g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2);
+      if ('letterSpacing' in g) g.letterSpacing = '0.22px';
+      g.font = '500 2.05px ' + NUM_FONT; g.fillStyle = 'rgba(255,255,255,.9)';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('rihoon', 0, 0.1);
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+    }, { transparent: true, roughness: 0.6 });
+    logo.rotation.y = Math.PI / 6;
+    logo.position.set(Math.sin(Math.PI / 6) * (PEN_A + 0.04), 44, Math.cos(Math.PI / 6) * (PEN_A + 0.04));
+    pen.add(logo);
+  })();
+
+  const refs = {};
+  let vw = 1, vh = 1;                       // the stage, in CSS pixels
+  function addRef(id, group, w, h, t, flatW, flatH) {
+    group.visible = false; group.userData.ref = id; scene.add(group);
+    refs[id] = { g: group, blob: makeBlob(), s: 0, dc: new THREE.Vector2(), dO: new THREE.Vector2(), zi: 0, lz: 0, ly: 0, held: false, bx: 0, by: 0, ox: 0, oz: 0, w: w, h: h, t: t, flatW: flatW, flatH: flatH, slot: GAP, slotGoal: GAP,
+      pc: new THREE.Vector3(), po: new THREE.Vector3(), qc: new THREE.Quaternion(), qo: new THREE.Quaternion() };
+    refs[id].blob.visible = false;
+  }
+  (function () {
+    // A4: a sheet standing behind the closed diary, lying under the open one
+    const sheetA4 = decal(A4.w, A4.h, 4, (g, w, h) => {
+      g.fillStyle = '#fdfdfb'; g.fillRect(0, 0, w, h);
+      txt(g, 'A4', 11, 23, 13, 600, '#b3aea6');
+      txt(g, '210 × 297 mm', 11.5, 31, 5, 500, '#b3aea6');
+    }, { roughness: 0.95, side: THREE.DoubleSide, color: lin('#e6e6e6') });
+    const outline = new THREE.LineSegments(new THREE.EdgesGeometry(sheetA4.geometry), new THREE.LineBasicMaterial({ color: lin('#a39d94') }));
+    const a4 = new THREE.Group(); a4.add(sheetA4, outline);
+    addRef('a4', a4, A4.w, A4.h, 0, A4.h, A4.w);
+
+    // payment card, ISO ID-1 size
+    const card = new THREE.Group();
+    const cardBody = new THREE.Mesh(new THREE.ExtrudeGeometry(slabShape(CARD.w, CARD.h, 3.18), { depth: CARD.t, bevelEnabled: false, curveSegments: 8 }),
+      new THREE.MeshStandardMaterial({ color: lin('#55616f'), roughness: 0.5, metalness: 0.1 }));
+    cardBody.position.z = -CARD.t / 2; cardBody.castShadow = true;
+    const cardFace = decal(CARD.w, CARD.h, 12, (g, w, h) => {
+      rr(g, 9, 16.5, 11.5, 9, 1.6); g.fillStyle = '#dcc27e'; g.fill();
+      g.strokeStyle = '#b3954a'; g.lineWidth = 0.3;
+      g.beginPath(); g.moveTo(9, 21); g.lineTo(13, 21); g.moveTo(16.5, 21); g.lineTo(20.5, 21); g.moveTo(14.75, 16.5); g.lineTo(14.75, 25.5); g.stroke();
+      if ('letterSpacing' in g) g.letterSpacing = '0.35px';
+      txt(g, '••••  ••••  ••••  2027', 9, 37.5, 4.3, 500, 'rgba(255,255,255,.9)');
+      txt(g, 'CARD HOLDER', 9, 46.5, 2.6, 500, 'rgba(255,255,255,.72)');
+      txt(g, '12/27', w - 9, 46.5, 2.6, 500, 'rgba(255,255,255,.72)', 'right');
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+    }, { transparent: true, roughness: 0.5 });
+    cardFace.position.z = CARD.t / 2 + 0.03;
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w, 9.5), new THREE.MeshStandardMaterial({ color: lin('#1d1d20'), roughness: 0.6 }));
+    stripe.position.set(0, 13, -CARD.t / 2 - 0.03); stripe.rotation.y = Math.PI;
+    card.add(cardBody, cardFace, stripe);
+    addRef('card', card, CARD.w, CARD.h, CARD.t, CARD.w, CARD.h);
+
+    // phones: plain slabs at each maker's published size, with the model's name on the screen
+    Object.keys(PHONES).forEach(id => {
+      const q = PHONES[id], phone = new THREE.Group(), pb = 0.7, glass = lin('#17181b');
+      const body = new THREE.Mesh(new THREE.ExtrudeGeometry(slabShape(q.w, q.h, q.r), { depth: q.t - pb * 2, bevelEnabled: true, bevelThickness: pb, bevelSize: pb, bevelOffset: -pb, bevelSegments: 4, curveSegments: 12 }),
+        new THREE.MeshStandardMaterial({ color: lin(q.body), roughness: 0.38, metalness: 0.6 }));
+      body.position.z = -q.t / 2 + pb; body.castShadow = true;
+      const screen = decal(q.w - 3, q.h - 3, 8, (g, w, h) => {
+        rr(g, 0, 0, w, h, q.r - 1.5);
+        const gr = g.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, '#161920'); gr.addColorStop(1, '#2d323d');
+        g.fillStyle = gr; g.fill();
+        g.fillStyle = '#07080a';
+        if (q.island === 'pill') { rr(g, w / 2 - 9.5, 3.4, 19, 5.4, 2.7); g.fill(); }
+        else { g.beginPath(); g.arc(w / 2, 5.2, 1.7, 0, Math.PI * 2); g.fill(); }
+        txt(g, '9:30', w / 2, 40, 15, 400, 'rgba(255,255,255,.92)', 'center');
+        txt(g, q.name, w / 2, 50, 5.4, 500, 'rgba(255,255,255,.82)', 'center');
+        txt(g, q.w + ' × ' + q.h.toFixed(1) + ' mm', w / 2, 57.5, 3.6, 400, 'rgba(255,255,255,.55)', 'center');
+        rr(g, w / 2 - 11, h - 4.6, 22, 1.1, 0.55); g.fillStyle = 'rgba(255,255,255,.55)'; g.fill();
+      }, { transparent: true, roughness: 0.22 });
+      screen.position.z = q.t / 2 + 0.04;
+      phone.add(body, screen);
+      const lens = (x, y, r) => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1.6, 28), new THREE.MeshStandardMaterial({ color: glass, roughness: 0.25, metalness: 0.7 }));
+        m.rotation.x = Math.PI / 2; m.position.set(x, y, -q.t / 2 - 0.9); phone.add(m);
+      };
+      const bx = q.w / 2, by = q.h / 2;       // the back, seen mirrored from the front
+      if (id === 'iphone') {
+        const bar = new THREE.Mesh(new THREE.ExtrudeGeometry(slabShape(q.w - 5, 31, 9), { depth: 1.2, bevelEnabled: false, curveSegments: 10 }),
+          new THREE.MeshStandardMaterial({ color: lin(q.body), roughness: 0.42, metalness: 0.6 }));
+        bar.position.set(0, by - 19, -q.t / 2 - 1.2); phone.add(bar);
+        lens(bx - 13, by - 12, 6.4); lens(bx - 13, by - 27, 6.4); lens(bx - 27, by - 19.5, 6.4);
+      } else {
+        lens(bx - 12, by - 13, 5.6); lens(bx - 12, by - 28, 5.6); lens(bx - 12, by - 43, 5.6);
+        lens(bx - 26, by - 16, 2.6); lens(bx - 26, by - 27, 2.6);
+      }
+      addRef(id, phone, q.w, q.h, q.t, q.w, q.h);
+    });
+  })();
+  // other products stood alongside for comparison: closed copies, plain but to scale, each with a name tag
+  const tagBox = $('tags');
+  function makeTag() { const el = document.createElement('div'); el.className = 'tag'; tagBox.appendChild(el); return { el: el, w: 0 }; }
+  function writeTag(tag, L, p) { tag.el.innerHTML = '<b></b><small></small>'; tag.el.firstChild.textContent = L.tag + p.name; tag.el.lastChild.textContent = p.w + ' × ' + p.h + ' mm'; }
+  const mainTag = makeTag();
+  const MATES = [];
+  LINES.forEach(L => L.products.forEach(p => {
+    const id = 'm:' + p.id;
+    addRef(id, new THREE.Group(), 120, 160, 17, 120, 160);
+    Object.assign(refs[id], { pid: p.id, slot: 0, slotGoal: 0, slotO: 0, slotOGoal: 0, mats: [], color: null, tag: makeTag() });
+    writeTag(refs[id].tag, L, p);
+    MATES.push(id);
+  }));
+  const matesOn = () => MATES.filter(id => state.mates.indexOf(refs[id].pid) >= 0).map(id => refs[id]);
+  function buildMate(r) {
+    clearGroup(r.g); r.mats.forEach(m => { if (m.userData.own && m.map) m.map.dispose(); m.dispose(); }); r.mats = [];
+    const L = lineOf(r.pid), p = L.products.find(x => x.id === r.pid), v = p.variants[0], c = colorOf(L), hard = L.hard, paper = L.kind === 'paper';
+    const ov = p.over || L.over || [3, 4], rcv = p.rc || L.rc || (hard ? 5 : paper ? 1.4 : 7), rpg = p.rp || L.rp || (hard ? 8 : paper ? 0.6 : 5);
+    const w = hard ? p.w + ov[0] : paper ? p.w + 1 : p.w, h = hard ? p.h + ov[1] : paper ? p.h + 1.5 : p.h, t = thickness(p, v), ct = p.ct || L.ct || (hard ? 2.0 : paper ? 0.7 : 1.6);
+    const gx = p.ring ? (t - ct * 2) / 2 - 3.9 : 0, pd = p.block || t - ct * 2;
+    const wp = hard || paper ? p.w : w - 1.5, hp = hard || paper ? p.h : h - 3;
+    const mk = o => { const m = new THREE.MeshStandardMaterial(o); r.mats.push(m); return m; };
+    const cm = mk({ color: lin(c.cover), roughness: paper ? 0.4 : c.id === 'black' ? 0.68 : 0.8, bumpMap: grain, bumpScale: hard ? 0.05 : paper ? 0 : 0.09 });
+    const em = mk({ color: lin(c.edge), roughness: 0.92 });
+    const g = new THREE.Group(); g.position.x = -w / 2;
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+    const board = () => new THREE.ExtrudeGeometry(halfShape(w, h / 2, rcv), { depth: ct - BEVEL * 2, bevelEnabled: true, bevelThickness: BEVEL, bevelSize: BEVEL, bevelOffset: -BEVEL, bevelSegments: 2, curveSegments: 8 });
+    add(board(), cm, 0, 0, t / 2 - ct + BEVEL);
+    add(board(), cm, 0, 0, -t / 2 + BEVEL);
+    add(new THREE.ExtrudeGeometry(halfShape(wp, hp / 2, rpg), { depth: pd, bevelEnabled: false, curveSegments: 8 }), em, gx, 0, -pd / 2);
+    if (L.loop) add(new THREE.BoxGeometry(9, 23, 2.2), mk({ color: lin(c.band), roughness: 0.95 }), w + 2.5, h * 0.17, -t / 2 + ct / 2);
+    add(new THREE.BoxGeometry(1.2, h, t), cm, -0.3, 0, 0);
+    if (hard || paper) {
+      if (hard && L.band !== false) {
+        const band = new THREE.Mesh(cornerBandGeo(w, h, t, p.bandAt, 10), mk({ color: lin(c.band), roughness: 0.9, side: THREE.DoubleSide, map: bandTex }));
+        band.castShadow = true; g.add(band);
+      }
+      const fm = mk(Object.assign({}, foilOpts, paper ? { roughness: 0.3, metalness: 0 } : {})), stamp = new THREE.Mesh(new THREE.PlaneGeometry(w, h), fm);
+      stamp.position.set(w / 2, 0, t / 2 + 0.04); stamp.visible = false; g.add(stamp);
+      if (paper) { const jk = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.6, h + 2), jacketMat); jk.position.set(w / 2 + 0.3, 0, t / 2 + 0.2); jk.renderOrder = 3; g.add(jk); }
+      if (L.stitch) { fm.map = stitchTex(w, h, rcv, c.stitch); fm.userData.own = true; stamp.visible = true; }
+      else {
+        if (L.mono) fm.color = lin(c.foil);
+        artTex(artUrl(L, p, c, 'f', v)).then(tx => { if (!tx || r.mats.indexOf(fm) < 0) return; fm.map = tx; fm.needsUpdate = true; stamp.visible = true; });
+      }
+    } else {
+      const bm = mk({ color: lin(c.band), roughness: 0.95 }), yb = -h * 0.04;
+      add(new THREE.BoxGeometry(w + 1.6, 1.7, 0.9), bm, w / 2 - 0.2, yb, t / 2 + 0.5);
+      add(new THREE.BoxGeometry(w + 1.6, 1.7, 0.9), bm, w / 2 - 0.2, yb, -t / 2 - 0.5);
+      add(new THREE.BoxGeometry(0.9, 1.7, t + 1.9), bm, w + 0.5, yb, 0);
+      add(new THREE.BoxGeometry(0.9, 1.7, t + 1.9), bm, -1.0, yb, 0);
+    }
+    r.g.add(g);
+    Object.assign(r, { w: w, h: h, t: t, flatW: w, flatH: h, color: c.key || c.id });
+  }
+  function buildMates() {                   // builds what is new on show, or is in a colour since changed
+    state.mates = state.mates.filter(x => x !== state.product && lineOf(x));
+    matesOn().forEach(r => { const c = colorOf(lineOf(r.pid)); if (r.color !== (c.key || c.id)) buildMate(r); });
+    writeTag(mainTag, curLine(), curProduct());
+  }
+  function applyMate() {
+    buildMates(); fitCamera();
+    if (state.mates.length && !state.open) { goal.az = ROW.az; goal.pol = ROW.pol; goal.zoom = 1; sway = 0; }
+  }
+  function applyCompare() { fitCamera(); }
+
+  function applyColor() {
+    const c = curColor(), L = curLine();
+    coverMat.color = lin(c.cover);
+    const paper = L.kind === 'paper';       // under a clear jacket: smooth and a little glossy
+    coverMat.bumpScale = L.hard ? 0.05 : paper ? 0 : 0.09;
+    coverMat.roughness = coverSideMat.roughness = paper ? 0.4 : c.id === 'black' ? 0.68 : 0.8;
+    spineMat.roughness = paper ? 0.4 : 0.8;
+    foilMat.roughness = backMat.roughness = paper ? 0.3 : 0.42; foilMat.metalness = paper ? 0 : 0.1; backMat.metalness = 0;
+    coverSideMat.color = lin(c.cover);
+    edgeMats.forEach(m => { m.color = lin(c.edge); });
+    bandMat.color = cornerBandMat.color = lin(c.band);
+    ribbonMats[0].forEach(m => { m.color = lin(L.ribbons === 1 && c.ribbon ? c.ribbon : L.hard ? '#cfcfd3' : '#d9d8de'); });
+    ringMat.color = lin(c.ring || '#e9e9e6'); loopMat.color = lin(c.band);
+    ribbonMats[1].forEach(m => { m.color = lin(c.ribbon || (c.id === 'black' ? '#5b5b60' : c.deboss || '#d9d8de')); });
+    penFlatMat.color = penRoundMat.color = lin(c.cover);
+    paintSpine(); paintFoil();
+    buildMates(); fitCamera();
+  }
+  function applyPen() { pen.visible = penOn(); if (dims) { buildBand(); fitCamera(); } }
+  function applyRibbon() { fitCamera(); }
+  function applyExtras() { fitCamera(); }
+
+  /* camera rig: a small orbit control */
+  const CLOSED = { az: -0.72, pol: 1.34 }, OPENED = { az: 0, pol: 0.6 }, ROW = { az: -0.2, pol: 1.4 };   // ROW: a row of books, seen nearly head-on
+  const rig = { az: CLOSED.az, pol: CLOSED.pol, zoom: 1 };
+  const goal = { az: CLOSED.az, pol: CLOSED.pol, zoom: 1 };
+  let userActed = false, sway = 0, fitReady = false;
+  const fit = { distC: 600, distO: 600, cxC: 0, cxO: 0, cyC: 0 }, fitGoal = { distC: 600, distO: 600, cxC: 0, cxO: 0, cyC: 0 };
+  const FLOAT_Y = 34, LEFT = ['iphone', 'galaxy'];           // the phones stand in a row on the left
+
+  function fitDist(wFit, hFit) {
+    const v = camera.fov * Math.PI / 180;
+    const hf = 2 * Math.atan(Math.tan(v / 2) * camera.aspect);
+    return Math.max(hFit / 2 / Math.tan(v / 2), wFit / 2 / Math.tan(hf / 2));
+  }
+  function fitCamera() {
+    if (!dims) return;
+    const W = dims.W, H = dims.H, T = dims.T, c = state.compare;
+    let row = 0, tallest = 0, slot = GAP;
+    LEFT.forEach(id => { if (c[id]) { refs[id].slotGoal = slot; slot += refs[id].w + 12; row = slot - 12; tallest = Math.max(tallest, refs[id].h); } });
+    const pn = penOn() ? 8 : 0, ms = matesOn();
+    let mc = c.card ? CARD.w + GAP : 0, mo = c.card ? CARD.w + 20 : 0, mTop = 0;       // the books stand in a row on the right, past the card
+    ms.forEach(r => {
+      r.slotGoal = mc; mc += r.w + GAP; r.slotOGoal = mo; mo += r.w + 20; mTop = Math.max(mTop, r.h);
+      if (r.s < 0.02) { r.slot = r.slotGoal; r.slotO = r.slotOGoal; }
+    });
+    let x0 = -W / 2, x1 = W / 2 + pn, top = H;             // closed: everything stands on one baseline
+    if (c.a4) { x0 = Math.min(x0, -A4.w / 2); x1 = Math.max(x1, A4.w / 2); top = Math.max(top, A4.h); }
+    if (row) { x0 = Math.min(x0, -W / 2 - row); top = Math.max(top, tallest); }
+    if (c.card) x1 = Math.max(x1, W / 2 + GAP + pn + CARD.w);
+    if (ms.length) { x1 = Math.max(x1, W / 2 + pn + mc); top = Math.max(top, mTop); }
+    fitGoal.cxC = (x0 + x1) / 2;
+    fitGoal.cyC = FLOAT_Y + top / 2 + 8;
+    fitGoal.distC = fitDist((x1 - x0 + T) * 1.35 + 50, top * 1.6 + 100);
+    const ext = flapOut();
+    let a0 = -W - 45, a1 = W + 45 + ext, depth = H;        // open: everything lies flat
+    if (c.a4) { a0 = Math.min(a0, -A4.h / 2 - 18); a1 = Math.max(a1, A4.h / 2 + 18); depth = Math.max(depth, A4.w); }
+    if (row) a0 = Math.min(a0, -W - row - 20);
+    if (c.card) a1 = Math.max(a1, W + 44 + ext + CARD.w + 20);
+    if (ms.length) { a1 = Math.max(a1, W + 44 + ext + mo); depth = Math.max(depth, mTop + 30); }
+    if (!state.ribbon) depth = Math.max(depth, H + 120);    // the ribbons lie on the desk past the head
+    fitGoal.cxO = (a0 + a1) / 2;
+    fitGoal.distO = fitDist((a1 - a0) * (row || c.card || c.a4 || ms.length || ext ? 1.14 : 1), depth * 1.42);
+    if (!fitReady) { Object.assign(fit, fitGoal); fitReady = true; }
+  }
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    vw = w; vh = h;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    fitCamera();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage); else window.addEventListener('resize', resize);
+
+  const ptrs = new Map(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let pinch0 = 0, zoom0 = 1, tap = null;
+  // A thing stood beside the diary can be dragged: across the plane it stands in while the diary is closed,
+  // across the desk while it lies open. dc and dO keep how far it was moved; zi says which was moved last.
+  let drag = null, zTop = 0;
+  const dragPlane = new THREE.Plane(), dragPt = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
+  function aim(e) {
+    const b = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2);
+    ray.setFromCamera(ndc, camera);
+  }
+  function pick(e) {
+    aim(e);
+    const hit = ray.intersectObjects(SHOWN.filter(id => id !== 'a4' && refs[id].s > 0.6).map(id => refs[id].g), true)[0];
+    let o = hit && hit.object;
+    while (o && !o.userData.ref) o = o.parent;
+    return o ? { r: refs[o.userData.ref], at: hit.point } : null;
+  }
+  function resetMoves() { SHOWN.forEach(id => { const r = refs[id]; r.zi = 0; r.dc.set(0, 0); r.dO.set(0, 0); }); }
+  const pinchDist = () => { const a = Array.from(ptrs.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; };
+  canvas.addEventListener('pointerdown', e => {
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    userActed = true; canvas.classList.add('dragging');
+    tap = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+    if (ptrs.size === 2) { pinch0 = pinchDist(); zoom0 = goal.zoom; }
+    const got = ptrs.size === 1 && dims && (tOpen === 0 || tOpen === 1) ? pick(e) : null;
+    if (drag && ptrs.size > 1) { drag.r.held = false; drag = null; }
+    if (got) {
+      const r = got.r, flat = tOpen === 1, q = r.g.position;
+      r.zi = ++zTop; r.held = true; tap = null;
+      drag = { r: r, flat: flat, id: e.pointerId, gx: got.at.x - q.x, gy: flat ? got.at.z - q.z : got.at.y - q.y };
+      dragPlane.set(flat ? UP : FWD, -(flat ? got.at.y : got.at.z));
+    }
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (drag && drag.id === e.pointerId) {
+      aim(e);
+      if (ray.ray.intersectPlane(dragPlane, dragPt)) {
+        const r = drag.r, lim = (x, a, b) => Math.min(b, Math.max(a, x));
+        if (drag.flat) r.dO.set(lim(dragPt.x - drag.gx - r.ox, -700, 700), lim(dragPt.z - drag.gy - r.oz, -420, 420));
+        else r.dc.set(lim(dragPt.x - drag.gx - r.bx, -700, 700), lim(dragPt.y - drag.gy - r.by, 0, 300));
+      }
+      return;
+    }
+    if (ptrs.size === 1) {
+      goal.az -= dx * 0.008;
+      goal.pol = Math.min(2.05, Math.max(0.1, goal.pol - dy * 0.006));
+    } else if (ptrs.size === 2) {
+      goal.zoom = Math.min(1.9, Math.max(0.5, zoom0 * pinch0 / pinchDist()));
+    }
+  });
+  const release = e => {
+    ptrs.delete(e.pointerId); if (!ptrs.size) canvas.classList.remove('dragging');
+    if (drag && drag.id === e.pointerId) { drag.r.held = false; drag = null; }
+  };
+  canvas.addEventListener('pointerup', e => {
+    release(e);
+    // a press without a drag on an open page turns it: right page forward, left page back
+    if (!tap || !state.open || tOpen < 1 || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6 || performance.now() - tap.t > 600) return;
+    const r = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects([parts[0].pages, parts[1].pages], false)[0];
+    if (hit) turnPage(hit.object === parts[1].pages ? 1 : -1);
+  });
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault(); userActed = true;
+    goal.zoom = Math.min(1.9, Math.max(0.5, goal.zoom * Math.exp(e.deltaY * 0.0012)));
+  }, { passive: false });
+
+  function applyOpen() {
+    const wrap = a => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
+    rig.az = wrap(rig.az);
+    const to = state.open ? OPENED : state.mates.length ? ROW : CLOSED;
+    goal.az = to.az; goal.pol = to.pol; goal.zoom = 1; sway = 0;
+    if (!state.open) endFlip();
+  }
+
+  /* animation */
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const ease = x => smooth(0, 1, x);
+  const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+  const qC = new THREE.Quaternion().setFromAxisAngle(Y, Math.PI / 2);     // standing, front cover to the camera
+  const qO = new THREE.Quaternion().setFromAxisAngle(X, -Math.PI / 2);    // lying open, spread facing up
+  const qPenC = qC.clone().multiply(new THREE.Quaternion().setFromAxisAngle(Y, -Math.PI / 2));   // clip away from the page edges
+  const qPenO = new THREE.Quaternion().setFromAxisAngle(Y, 0.16)
+    .multiply(new THREE.Quaternion().setFromAxisAngle(X, Math.PI / 2))
+    .multiply(new THREE.Quaternion().setFromAxisAngle(Y, Math.PI / 2));
+  const qA4O = qO.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2));
+  const SHOWN = REFS.concat(MATES);
+  const tagAt = new THREE.Vector3(), tagEdge = new THREE.Vector3();
+  let mainS = 0, tight = false;
+  SHOWN.forEach(id => refs[id].qo.copy(id === 'a4' ? qA4O : qO));
+  const posC = new THREE.Vector3(), posO = new THREE.Vector3(), tmp = new THREE.Vector3(), penC = new THREE.Vector3(), penO = new THREE.Vector3(), target = new THREE.Vector3();
+  let tOpen = state.open ? 1 : 0, last = performance.now();
+  if (state.open) { rig.az = goal.az = OPENED.az; rig.pol = goal.pol = OPENED.pol; }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!dims) return;
+    const W = dims.W, H = dims.H, T = dims.T, P = dims.P, Hp = dims.Hp, n1 = dims.n - 1;
+
+    tOpen = reduced ? (state.open ? 1 : 0) : Math.min(1, Math.max(0, tOpen + (state.open ? 1 : -1) * dt / 1.5));
+    const h = smooth(0.1, 1, tOpen);
+    const phi = (1 - h) * Math.PI / 2;
+
+    // the two stacks share the pages out by where the book is open
+    if (flip) flip.t = Math.min(1, flip.t + dt / flip.dur);
+    const f = flip ? flip.f0 + (flip.f1 - flip.f0) * ease(flip.t) : cur / n1;
+    const pL = Math.min(P - PMIN, Math.max(PMIN, P * f)), pk = [pL, P - pL];
+    const AIR = dims.air * (1 - h), pTop = Math.max(pk[0], pk[1]), top = COVER_T + AIR + pTop - T / 2;   // lying open, both pages are level: the book opens flat at any spread
+    halves.forEach((half, k) => {
+      half.rotation.y = k ? -phi : phi;
+      half.position.set((-T / 2 + COVER_T + AIR + pL) * (1 - h), 0, top * h);
+      const q = parts[k];
+      q.cover.position.z = -(COVER_T + AIR + pk[k]) + BEVEL;
+      q.pages.scale.z = pk[k]; q.pages.position.z = -pk[k];
+      q.wall.scale.x = pk[k] + COVER_T - 0.1; q.wall.position.z = -(pk[k] + COVER_T - 0.1) / 2;
+      edgeTexs[k].repeat.y = pk[k] / 1.2;
+    });
+    if (flip) {
+      const c01 = x => Math.min(1, Math.max(0, x)), e = ease(flip.t);
+      let aH = Math.PI * ease(c01(flip.t * 1.3 - 0.3)), aT = Math.PI * ease(c01(flip.t * 1.3));   // the free edge leads
+      if (flip.dir < 0) { aH = Math.PI - aH; aT = Math.PI - aT; }
+      bendSheet(aH, aT);
+      const from = flip.dir > 0 ? 1 : 0;
+      sheet.position.z = top + 0.1;
+      if (flip.t >= 1) endFlip();
+    }
+
+    const hr = curLine().kind === 'paper' ? 1 : curLine().hard ? 2.4 : 2;
+    hinge.scale.set(hr * h + 0.001, 1, hr * h + 0.001); hinge.position.z = -hr - 0.5; hinge.visible = h > 0.5 && !dims.g;
+    // closed, the rings sit inside the spine at the middle of the block; open, they rest on the cover at the gutter
+    if (ringG) ringG.position.set((dims.g - 1) * (1 - h), 0, (pk[0] - pk[1]) / 2 * (1 - h) + (dims.ringR - 0.5 - pTop - AIR) * h);
+    // the jacket, the flap and the calendar come off and go back on
+    const kx = reduced ? 1 : Math.min(1, dt * 6);
+    jS += ((state.jacket ? 1 : 0) - jS) * kx; cS += ((state.cal ? 1 : 0) - cS) * kx;
+    if (flapG) {
+      const out = smooth(0.72, 1, h);
+      jacketMat.opacity = jS; flapMat.opacity = jS * out;
+      jackets.forEach(m => { m.visible = jS > 0.01; m.position.z = -BEVEL - 0.15 - (1 - jS) * 14; });
+      wrap.visible = jS > 0.01 && h < 0.5; wrap.scale.x = pk[1]; wrap.position.z = -pk[1] / 2;
+      flapG.visible = out > 0.01 && (jS > 0.01 || cS > 0.01);
+      flapG.position.set(W + 1 + FLAP_W / 2, 0, -(COVER_T + pk[1]) + 0.3);
+      flapG.children[0].visible = jS > 0.01; flapG.children[0].position.z = 0.25 + (1 - jS) * 14;
+      calMesh.visible = cS > 0.01; calMesh.material.opacity = cS * out; calMesh.position.z = 0.1 + (1 - cS) * 18;
+    }
+    spineMesh.scale.x = Math.max(Math.sin(phi), 0.001);
+    spineG.position.z = -(T / 2) * Math.cos(phi) - 0.12;
+    spineG.visible = Math.sin(phi) > 0.03;
+    const bandFade = 1 - smooth(0, 0.12, tOpen);
+    bandMat.opacity = cornerBandMat.opacity = bandFade; bandG.visible = bandFade > 0.01;
+
+    // ribbons: tucked in at the spreads they mark, or pulled out of the pages
+    const shown = flip ? (flip.t < 0.5 ? flip.from : flip.to) : cur;
+    ribs.forEach((r, k) => {
+      const d = shown - r.at, side = d > 0 ? 0 : 1, sg = side ? 1 : -1;
+      const depth = Math.max(0, Math.min(pk[side] - 0.25, P * Math.abs(d) / n1));
+      r.pivot.visible = state.ribbon;
+      if (state.ribbon) {
+        if (r.pivot.parent !== halves[side]) halves[side].add(r.pivot);
+        r.pivot.position.set(sg * (d === 0 ? 3 : 3 + k * 4.2), -Hp / 2, -depth + 0.1);
+        r.pivot.rotation.x = h * Math.asin(Math.min(1, Math.max(0, COVER_T + AIR + pTop - depth - 0.3) / r.len));
+        r.pivot.rotation.z = sg * 0.05 * h;
+      }
+      const sm = r.strip.material, want = state.ribbon && d === 0 && !flip ? 1 : 0;
+      sm.opacity += (want - sm.opacity) * Math.min(1, dt * 14);
+      r.strip.visible = sm.opacity > 0.02 && h > 0.02;
+      r.outC.children[0].material.opacity = 1 - smooth(0.1, 0.4, h);
+      r.outO.children[0].material.opacity = smooth(0.86, 1, h);
+      r.outC.visible = !state.ribbon && h < 0.4;
+      r.outO.visible = !state.ribbon && h > 0.86;
+    });
+
+    const bob = reduced ? 0 : Math.sin(now * 0.0011) * 2.2;
+    posC.set(-W / 2, FLOAT_Y + H / 2 + bob, 0);
+    posO.set(0, T / 2 + 0.4, 0);
+    book.position.lerpVectors(posC, posO, h);
+    book.position.y += Math.sin(Math.PI * h) * 42;
+    book.quaternion.copy(qC).slerp(qO, h);
+
+    bookBlob.position.set(0, 0.2, 4 * h);
+    bookBlob.scale.set(((W + 20) * (1 - h) + (W * 2 + 14) * h) * 2.05, ((T + 46) * (1 - h) + (H + 12) * h) * 2.05, 1);
+    bookBlob.material.opacity = 0.2 + 0.2 * h - 0.1 * Math.sin(Math.PI * h);
+    penBlob.visible = pen.visible;
+    if (pen.visible) {
+      const hp = smooth(0, 0.7, tOpen);
+      penBlob.position.set(W + 22.5, 0.25, 12);
+      penBlob.rotation.z = -0.16;
+      penBlob.scale.set(13 * 2.05, 138 * 2.05, 1);
+      penBlob.material.opacity = 0.34 * smooth(0.75, 1, hp);
+      // closed: upright against the page edges, held by the band; open: lying beside the book
+      penC.copy(posC).add(tmp.set(0, dims.yb + 2, dims.Wp + 0.25 + PEN_A).applyQuaternion(qC));
+      penO.set(W + 22, PEN_A, 10);
+      pen.position.lerpVectors(penC, penO, hp);
+      pen.position.y += Math.sin(Math.PI * hp) * 30;
+      pen.quaternion.copy(qPenC).slerp(qPenO, hp);
+    }
+
+    if (!userActed && !state.open && !reduced && tOpen === 0) { sway += dt; goal.az = state.mates.length ? -0.08 - 0.12 * Math.cos(sway * 0.42) : -0.2 - 0.52 * Math.cos(sway * 0.42); }
+    const k = reduced ? 1 : 1 - Math.exp(-dt * 7);
+    rig.az += (goal.az - rig.az) * k;
+    rig.pol += (goal.pol - rig.pol) * k;
+    rig.zoom += (goal.zoom - rig.zoom) * k;
+
+    // size references share the diary's baseline when closed, and lie on the floor when open
+    const base = FLOAT_Y + bob;
+    refs.a4.pc.set(0, base + A4.h / 2, -T / 2 - 14);                     refs.a4.po.set(0, 0.1, 0);
+    const pn = penOn() ? 8 : 0;
+    refs.card.pc.set(W / 2 + GAP + pn + CARD.w / 2, base + CARD.h / 2, 0);
+    const ext = flapOut();
+    refs.card.po.set(W + 44 + ext + CARD.w / 2, CARD.t / 2 + 0.1, H / 2 - CARD.h / 2);
+    LEFT.forEach(id => {
+      const r = refs[id];
+      r.slot += (r.slotGoal - r.slot) * k;
+      r.pc.set(-W / 2 - r.slot - r.w / 2, base + r.h / 2, 0);
+      r.po.set(-W - r.slot - r.w / 2, r.t / 2 + 0.1, H / 2 - r.h / 2);
+    });
+    MATES.forEach(id => {
+      const r = refs[id];
+      r.slot += (r.slotGoal - r.slot) * k; r.slotO += (r.slotOGoal - r.slotO) * k;
+      r.pc.set(W / 2 + GAP + pn + r.slot + r.w / 2, base + r.h / 2, 0);
+      r.po.set(W + 44 + ext + r.slotO + r.w / 2, r.t / 2 + 0.1, H / 2 - r.h / 2);
+    });
+    // what was moved by hand stays where it was left, and rides on top of whatever it overlaps:
+    // in front of a standing book's cover, or on the open book's pages. Later moves go on top of earlier ones.
+    const front = T / 2 + (curLine().kind === 'soft' ? 2.2 : curLine().kind === 'hard' ? 1.2 : 0.3), stoodC = [], laidO = [];
+    SHOWN.filter(id => id !== 'a4').map(id => refs[id]).sort((a, b) => a.zi - b.zi).forEach(r => {
+      if (r.s <= 0.02) { if (r.zi) { r.zi = 0; r.dc.set(0, 0); r.dO.set(0, 0); } return; }
+      r.bx = r.pc.x; r.by = r.pc.y; r.ox = r.po.x; r.oz = r.po.z;         // where the layout puts it
+      const cx = r.bx + r.dc.x, cy = r.by + r.dc.y, ox = r.ox + r.dO.x, oz = r.oz + r.dO.y;
+      let zc = 0, yo = r.t / 2 + 0.1, on = false;
+      if (r.zi) {
+        const hitC = (x, y, w, hh) => Math.abs(cx - x) < (r.w + w) / 2 - 1 && Math.abs(cy - y) < (r.h + hh) / 2 - 1;
+        const hitO = (x, z, w, d) => Math.abs(ox - x) < (r.flatW + w) / 2 - 1 && Math.abs(oz - z) < (r.flatH + d) / 2 - 1;
+        if (hitC(0, base + H / 2, W, H)) { zc = front + r.t / 2 + 0.4; on = true; }
+        stoodC.forEach(q => { if (hitC(q.x, q.y, q.w, q.h)) { zc = Math.max(zc, q.z + q.t / 2 + r.t / 2 + 0.4); on = true; } });
+        [0, 1].forEach(j => { if (hitO(j ? W / 2 : -W / 2, 0, W, H)) yo = Math.max(yo, COVER_T + pTop + 0.6 + r.t / 2); });
+        laidO.forEach(q => { if (hitO(q.x, q.z, q.w, q.d)) yo = Math.max(yo, q.y + q.t / 2 + r.t / 2 + 0.15); });
+        if (!on && !r.held) r.dc.y += (0 - r.dc.y) * k;                    // let go in the air: back down to the floor
+        r.lz += (zc - r.lz) * Math.min(1, k * 2.5); r.ly += (yo - r.ly) * Math.min(1, k * 2.5);
+      } else { r.lz = 0; r.ly = yo; }
+      r.pc.set(cx, r.by + r.dc.y, r.lz); r.po.set(ox, r.ly, oz);
+      stoodC.push({ x: cx, y: r.pc.y, w: r.w, h: r.h, z: r.lz, t: r.t }); laidO.push({ x: ox, z: oz, w: r.flatW, d: r.flatH, y: r.ly, t: r.t });
+    });
+    SHOWN.forEach(id => {
+      const r = refs[id];
+      r.s += (((r.pid ? state.mates.indexOf(r.pid) >= 0 : state.compare[id]) ? 1 : 0) - r.s) * k;
+      r.g.visible = r.blob.visible = r.s > 0.01;
+      if (!r.g.visible) return;
+      r.g.position.lerpVectors(r.pc, r.po, h);
+      if (id !== 'a4') r.g.position.y += Math.sin(Math.PI * h) * 30;
+      r.g.quaternion.copy(r.qc).slerp(r.qo, h);
+      r.g.scale.setScalar(Math.max(r.s, 0.001));
+      r.blob.position.set(r.g.position.x, id === 'a4' ? 0.03 : 0.22, r.g.position.z);
+      r.blob.scale.set(((r.w + 10) * (1 - h) + (r.flatW + 4) * h) * 2.05 * r.s, ((r.t + 34) * (1 - h) + (r.flatH + 4) * h) * 2.05 * r.s, 1);
+      r.blob.material.opacity = (0.12 + 0.16 * h) * r.s;
+    });
+
+    for (const key in fit) fit[key] += (fitGoal[key] - fit[key]) * k;
+    const dist = (fit.distC + (fit.distO - fit.distC) * h) * rig.zoom;
+    target.set(fit.cxC * (1 - h) + fit.cxO * h, fit.cyC * (1 - h) + (T / 2) * h, 6 * h);
+    const sp = Math.sin(rig.pol);
+    camera.position.set(target.x + dist * sp * Math.sin(rig.az), target.y + dist * Math.cos(rig.pol), target.z + dist * sp * Math.cos(rig.az));
+    camera.lookAt(target);
+    renderer.render(scene, camera);
+
+    // name tags: under each book on show, as wide as the book looks; where the row is too small on
+    // screen for that, the names alone, on two alternating lines
+    tagAt.set(0, base, 0).project(camera); tagEdge.set(117, base, 0).project(camera);
+    const narrow = Math.abs(tagEdge.x - tagAt.x) * vw / 2;                 // the narrowest book and its gap, in pixels
+    if (narrow < 66) tight = true; else if (narrow > 70) tight = false;
+    const place = (tag, show, x, y, z, w, ord) => {
+      if (show < 0.02) { if (tag.on) { tag.el.style.opacity = 0; tag.on = false; } return; }
+      tagAt.set(x, y, z).project(camera); tagEdge.set(x + (w + 12) / 2, y, z).project(camera);
+      const raw = Math.abs(tagEdge.x - tagAt.x) * vw, px = tight ? Math.max(48, raw * 2 - 6) : Math.max(64, raw);
+      if (tag.tight !== tight) { tag.tight = tight; tag.el.classList.toggle('tight', tight); }
+      if (Math.abs(px - tag.w) > 1) { tag.w = px; tag.el.style.width = px.toFixed(0) + 'px'; }
+      tag.el.style.transform = 'translate(' + ((tagAt.x * 0.5 + 0.5) * vw - tag.w / 2).toFixed(1) + 'px,' + ((0.5 - tagAt.y * 0.5) * vh + (tight && ord % 2 ? 27 : 0)).toFixed(1) + 'px)';
+      tag.el.style.opacity = show.toFixed(2); tag.on = true;
+    };
+    mainS += ((state.mates.length ? 1 : 0) - mainS) * k;
+    place(mainTag, mainS, 0, (base - 5) * (1 - h), (T / 2) * (1 - h) + (H / 2 + 7) * h, W * (1 + h), 0);
+    let ord = 0;
+    MATES.forEach(id => {
+      const r = refs[id], q = r.g.position;
+      if (state.mates.indexOf(r.pid) >= 0) ord++;
+      place(r.tag, r.s, q.x, (q.y - r.h / 2 - 5) * (1 - h), q.z * (1 - h) + (r.t / 2) * (1 - h) + (q.z + r.h / 2 + 7) * h, r.w, ord);
+    });
+  }
+
+  resize();
+  rebuild();
+  requestAnimationFrame(frame);
+
+  // the canvas text is drawn with web fonts: repaint once they arrive
+  if (document.fonts && document.fonts.load) {
+    Promise.all([
+      document.fonts.load('40px "Gowun Dodum"', '2027 • 나의 이야기'),
+      document.fonts.load('400 20px "Montserrat"', '0123456789 iPhone Galaxy'),
+      document.fonts.load('500 20px "Montserrat"', '0123456789 CARD rihoon'),
+      document.fonts.load('600 20px "Montserrat"', 'A4')
+    ]).then(function () { paintSpine(); repaints.forEach(f => f()); }, function () {});
+  }
+
+  return { applyColor: applyColor, applyPen: applyPen, applyRibbon: applyRibbon, applyExtras: applyExtras, applyOpen: applyOpen, applyCompare: applyCompare, applyMate: applyMate, rebuild: rebuild, goTo: goTo, resetMoves: resetMoves };
+}
+
+/* ------------------------------------------------------------------ boot */
+// Say on the page why the 3D view is missing, so the cause can be read off the screen.
+function fail(why) {
+  const el = $('glfail');
+  if (!el || !el.hidden) return;
+  el.textContent = '이 브라우저에서는 3D 화면을 그릴 수 없습니다. (' + why + ')' + (/WebGL/.test(why) ? ' 크롬이라면 설정 > 시스템 > 그래픽 가속 사용을 켠 뒤 다시 열어 주세요.' : '');
+  el.hidden = false;
+  $('gl').hidden = true; $('openBtn').hidden = true;
+}
+window.addEventListener('error', function (e) {
+  if (!view) fail('오류: ' + ((e && e.message) || '알 수 없음'));
+});
+let booted = false;
+function boot(saved) {
+  if (booted) return;
+  booted = true;
+  if (saved && typeof saved === 'object') {
+    if (LINES.some(l => l.id === saved.line)) state.line = saved.line;
+    if (COLORS.some(c => c.id === saved.color)) state.colors.iyagi = saved.color;        // an older snapshot
+    if (saved.colors && typeof saved.colors === 'object') LINES.forEach(l => { if (l.colors.some(c => c.id === saved.colors[l.id])) state.colors[l.id] = saved.colors[l.id]; });
+    if (saved.face === 1) state.face = 1;
+    if (saved.jacket === false) state.jacket = false;
+    if (saved.cal === false) state.cal = false;
+    if (saved.draft && typeof saved.draft === 'object') ['kind', 'text', 'contact'].forEach(k => { if (typeof saved.draft[k] === 'string') state.draft[k] = saved.draft[k].slice(0, 1000); });
+    if (curLine().products.some(p => p.id === saved.product)) state.product = saved.product; else state.product = curLine().products[0].id;
+    const sm = Array.isArray(saved.mates) ? saved.mates : typeof saved.mate === 'string' ? [saved.mate] : [];        // .mate: an older snapshot
+    state.mates = sm.filter((x, k) => typeof x === 'string' && lineOf(x) && x !== state.product && sm.indexOf(x) === k);
+    if (curProduct().variants.some(v => v.id === saved.variant)) state.variant = saved.variant; else state.variant = curProduct().variants[0].id;
+    if (typeof saved.open === 'boolean') state.open = saved.open;
+    if (typeof saved.pen === 'boolean') state.pen = saved.pen;
+    if (typeof saved.ribbon === 'boolean') state.ribbon = saved.ribbon;
+    if (Number.isInteger(saved.page) && saved.page >= 0 && saved.page < curBook().n) state.page = snap(curBook(), saved.page);
+    if (saved.compare && typeof saved.compare === 'object') REFS.forEach(id => { state.compare[id] = saved.compare[id] === true; });
+  }
+  buildUI();
+  if (!window.THREE) { fail('3D 라이브러리를 불러오지 못함'); return; }
+  try { view = init3D(); } catch (e) { view = null; fail('오류: ' + ((e && e.message) || e)); }
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => state);
+if (hot && hot.ready) {
+  hot.ready(d => boot(d || {}));
+  setTimeout(() => boot((hot && hot.data) || {}), 1500);   // never wait forever on the host
+} else boot((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>
