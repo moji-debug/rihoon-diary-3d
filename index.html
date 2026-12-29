@@ -279,6 +279,7 @@ h1 {
       <div class="head-row">
         <p class="brand">리훈</p>
         <div class="head-ctl">
+          <a class="pill ghost" id="askBtn" href="https://docs.google.com/forms/d/e/1FAIpQLSfRlGkBlQhhHa9vZ63CNbcSoWB4Y0xl3xYoImEjpmjIvNdu3w/viewform" target="_blank" rel="noopener">문의하기 ↗</a>
           <a class="pill" id="buyBtn" href="https://mkt.shopping.naver.com/link/6ae0300804217b35835a5b45" target="_blank" rel="noopener">구매하러 가기 ↗</a>
         </div>
       </div>
@@ -731,6 +732,8 @@ function syncUI() {
   $('cal-toggle').setAttribute('aria-pressed', String(state.cal));
   $('buyBtn').href = L.buy;
   $('buyBtn').setAttribute('aria-label', L.label + ' 구매하러 가기 (새 창)');
+  $('askBtn').href = 'https://docs.google.com/forms/d/e/1FAIpQLSfRlGkBlQhhHa9vZ63CNbcSoWB4Y0xl3xYoImEjpmjIvNdu3w/viewform?usp=pp_url&entry.2088831278=' + encodeURIComponent(L.label + ' · ' + p.name + ' · ' + (c.label || c.name));
+  $('askBtn').setAttribute('aria-label', '문의하기 (새 창, 구글 설문지)');
   $('withNote').textContent = (L.pen ? '메탈펜은 가로밴드로 책배에 끼우고, ' : '')
     + (!L.ribbons ? '' : L.ribbons === 1 ? '가름끈 한 줄은 지금 쓰는 면에 끼워 둡니다.' : '가름끈 두 줄은 이번 달 월간 면과 지금 쓰는 면에 끼워 둡니다.') + (L.note || '')
     + (paper ? ' 투명 PVC 커버는 벗길 수 있고, 뒤표지에서 이어지는 투명 날개에 미니달력(90 × 210 mm)을 끼워 둡니다. 펼친 화면에서는 날개를 책 오른쪽으로 펴 놓은 모습입니다.' : '');
