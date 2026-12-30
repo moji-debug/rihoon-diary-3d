@@ -214,6 +214,12 @@ h1 {
 .swatch span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .swatch[aria-pressed="true"] i { box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), 0 0 0 3px var(--panel), 0 0 0 4.5px var(--ink); }
 
+.mate-colors { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 0 2px; }
+.mc { display: flex; align-items: center; min-width: 0; }
+.mc > span { margin-right: 3px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.swatch.sm i { width: 16px; height: 16px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.1), 0 0 0 2px var(--panel), 0 0 0 3px transparent; }
+.swatch.sm[aria-pressed="true"] i { box-shadow: inset 0 0 0 1px rgba(0,0,0,.1), 0 0 0 2px var(--panel), 0 0 0 3.4px var(--ink); }
+
 .chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .chips > .flow { display: contents; }
 .chip {
@@ -317,6 +323,7 @@ h1 {
       <div class="fold-body">
         <div class="swatches" id="colors"></div>
         <div class="chips" id="faces" hidden></div>
+        <div class="mate-colors" id="mateColors" hidden></div>
       </div>
     </details>
     <details class="fold" open>
@@ -521,13 +528,17 @@ const PHONES = {
   galaxy: { name: 'Galaxy S26 Ultra', ko: '갤럭시 S26 울트라', w: 78.1, h: 163.6, t: 7.9,  r: 9,    body: '#393b41', island: 'hole' }
 };
 
-const state = { line: 'iyagi', colors: { iyagi: 'pistachio', hago: 'mustard', ilike: 'meow', office: 'navy', memo: 'teal' }, face: 0, jacket: true, cal: true, draft: { kind: '기능 제안', text: '', contact: '' }, product: 'tall', variant: 'dated', open: false, pen: true, ribbon: true, page: null, mates: [],
+const state = { line: 'iyagi', colors: { iyagi: 'pistachio', hago: 'mustard', ilike: 'meow', office: 'navy', memo: 'teal' }, face: 0, jacket: true, cal: true, draft: { kind: '기능 제안', text: '', contact: '' }, product: 'tall', variant: 'dated', open: false, pen: true, ribbon: true, page: null, mates: [], mateColors: {},
   compare: { a4: false, card: false, iphone: false, galaxy: false } };
 const REFS = ['a4', 'card', 'iphone', 'galaxy'];
 const $ = id => document.getElementById(id);
 const curLine = () => LINES.find(l => l.id === state.line) || LINES[0];
 const lineOf = pid => LINES.find(l => l.products.some(p => p.id === pid));
-const colorOf = L => { const c = L.colors.find(x => x.id === state.colors[L.id]) || L.colors[0]; return c.faces ? c.faces[state.face ? 1 : 0] : c; };   // of a book with two covers, the one on show
+const faceOf = (L, id) => { const c = L.colors.find(x => x.id === id) || L.colors[0]; return c.faces ? c.faces[state.face ? 1 : 0] : c; };   // of a book with two covers, the one on show
+const colorOf = L => faceOf(L, state.colors[L.id]);
+// a book stood alongside is in its line's colour until it is given one of its own
+const mateColorId = pid => { const L = lineOf(pid), id = state.mateColors[pid]; return L.colors.some(x => x.id === id) ? id : state.colors[L.id]; };
+const mateColor = pid => faceOf(lineOf(pid), mateColorId(pid));
 const curColor = () => colorOf(curLine());
 const curProduct = () => { const L = curLine(); return L.products.find(p => p.id === state.product) || L.products[0]; };
 const penOn = () => curLine().pen && state.pen;
@@ -582,7 +593,13 @@ function setProduct(lineId, pid) {         // show another product, of this line
   if (!lineChanged && state.product === p.id) return;
   const was = state.product, k = state.mates.indexOf(p.id);
   state.line = L.id; state.product = p.id; state.variant = p.variants[0].id; state.page = null;
-  if (k >= 0) state.mates[k] = was;        // the two swap places, so the same set stays on show
+  if (k >= 0) {                            // the two swap places, so the same set stays on show, each book in the colour it stood in
+    const shown = {}, wasColor = state.colors[lineOf(was).id];
+    state.mates.forEach(id => { shown[id] = mateColorId(id); });
+    state.mates[k] = was; state.colors[L.id] = shown[p.id];
+    state.mates.forEach(id => { const cid = id === was ? wasColor : shown[id]; if (cid !== state.colors[lineOf(id).id]) state.mateColors[id] = cid; });
+  }
+  delete state.mateColors[p.id];
   if (lineChanged) buildChoices();
   syncUI();
   if (view) view.rebuild();
@@ -637,7 +654,7 @@ function buildUI() {
       mate.title = L.tag + p.name + ' · ' + p.w + ' × ' + p.h + ' mm';
       mate.addEventListener('click', () => {
         const k = state.mates.indexOf(p.id);
-        if (k >= 0) state.mates.splice(k, 1); else state.mates.push(p.id);
+        if (k >= 0) { state.mates.splice(k, 1); delete state.mateColors[p.id]; } else state.mates.push(p.id);
         syncUI(); view && view.applyMate();
       });
       mates.appendChild(mate);
@@ -649,7 +666,7 @@ function buildUI() {
     syncUI(); view && view.applyMate();
   });
   $('mateNone').addEventListener('click', () => {
-    state.mates = []; REFS.forEach(id => { state.compare[id] = false; });
+    state.mates = []; state.mateColors = {}; REFS.forEach(id => { state.compare[id] = false; });
     syncUI(); if (view) { view.applyMate(); view.applyCompare(); }
   });
   $('moveBack').addEventListener('click', () => { view && view.resetMoves(); });
@@ -718,6 +735,25 @@ function syncUI() {
     el.setAttribute('aria-pressed', String(!cur && mates.indexOf(q.id) >= 0));
   }));
   $('mateNone').disabled = !mates.length && !nRefs;
+  const mcBox = $('mateColors');
+  mcBox.textContent = ''; mcBox.hidden = !mates.length;
+  mates.forEach(pid => {
+    const ML = lineOf(pid), q = ML.products.find(x => x.id === pid), on = mateColorId(pid);
+    const row = document.createElement('div'), name = document.createElement('span');
+    row.className = 'mc'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', ML.tag + q.name + ' 색상');
+    name.textContent = CHIP[pid] || q.name; row.appendChild(name);
+    ML.colors.forEach(x => {
+      const b = document.createElement('button'), f = x.faces;
+      b.type = 'button'; b.className = 'swatch sm'; b.id = 'mc-' + pid + '-' + x.id; b.title = (CHIP[pid] || q.name) + ' · ' + x.name;
+      b.style.setProperty('--c', f ? f[0].cover : x.cover);
+      if (f) b.style.setProperty('--c2', f[1].cover);
+      b.innerHTML = '<i></i><span></span>'; b.lastChild.textContent = ML.tag + q.name + ' ' + x.name;
+      b.setAttribute('aria-pressed', String(x.id === on));
+      b.addEventListener('click', () => { state.mateColors[pid] = x.id; syncUI(); view && view.applyMateColor(); });
+      row.appendChild(b);
+    });
+    mcBox.appendChild(row);
+  });
   REFS.forEach(id => $('cmp-' + id).setAttribute('aria-pressed', String(state.compare[id])));
   $('cmpNote').textContent = 'A4 210 × 297 mm, 신용카드 85.6 × 54 mm, '
     + Object.keys(PHONES).map(k => PHONES[k].ko + ' ' + PHONES[k].w + ' × ' + PHONES[k].h.toFixed(1) + ' mm').join(', ') + '. '
@@ -1115,28 +1151,62 @@ function init3D() {
     }
     return q;
   }
-  function paintSpine() {
-    if (!dims) return;
-    const c = curColor(), p = curProduct();
-    if (curLine().kind === 'soft') { spineTag = ''; setTex(spineMat, drawSpine(dims.T, dims.H, c, !!curVariant().start)); return; }
+  // the face of a spine: the pressed lettering of a soft cover, or a hardcover's foil. put() takes the canvas,
+  // and takes it again once the art has arrived, for as long as live() holds
+  function spineFace(L, p, v, c, T, H, put, live) {
+    if (L.kind === 'soft') { put(drawSpine(T, H, c, !!v.start)); return; }
     const cv = document.createElement('canvas');
-    cv.width = Math.round(dims.T * 10); cv.height = Math.round(dims.H * 10);
+    cv.width = Math.round(T * 10); cv.height = Math.round(H * 10);
     const g = cv.getContext('2d');
     g.fillStyle = c.cover; g.fillRect(0, 0, cv.width, cv.height);
-    setTex(spineMat, cv);
-    const L = curLine(), wide = dims.T;
-    if (L.stitch || (L.mono && !L.spineArt)) { spineTag = ''; return; }     // a plain spine
-    const url = artUrl(L, p, c, 's', curVariant()), tag = spineTag = url;
-    loadImg(url).then(im => {
-      if (!im || spineTag !== tag) return;
+    put(cv);
+    if (L.stitch || (L.mono && !L.spineArt)) return;                        // a plain spine
+    loadImg(artUrl(L, p, c, 's', v)).then(im => {
+      if (!im || !live()) return;
       if (L.mono) {                         // one-colour art: tinted with the foil, and kept to its own width on a thicker spine
-        const t = document.createElement('canvas'), q = t.getContext('2d'), w = cv.width * Math.min(1, L.spineArt / wide);
+        const t = document.createElement('canvas'), q = t.getContext('2d'), w = cv.width * Math.min(1, L.spineArt / T);
         t.width = im.width; t.height = im.height;
         q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = c.foil; q.fillRect(0, 0, t.width, t.height);
         g.drawImage(t, (cv.width - w) / 2, 0, w, cv.height);
       } else g.drawImage(im, 0, 0, cv.width, cv.height);
-      setTex(spineMat, cv);
+      put(cv);
     });
+  }
+  function paintSpine() {
+    if (!dims) return;
+    const tag = spineTag = {};
+    spineFace(curLine(), curProduct(), curVariant(), curColor(), dims.T, dims.H, cv => setTex(spineMat, cv), () => spineTag === tag);
+  }
+  function spineGeo(T, H, bulge) {          // a sheet across the back of the book, swelling outward (+z) along its middle
+    const geo = new THREE.PlaneGeometry(T, H, 16, 1), pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) / (T / 2); pos.setZ(i, bulge * (1 - x * x)); }
+    geo.computeVertexNormals();
+    return geo;
+  }
+  function spineCapGeo(t, h, bulge) {       // closes the swell at the head and the foot. Frame: x from the spine, y up, front cover at +z
+    const pos = [], n = 16, at = z => -bulge * (1 - Math.pow(2 * z / t, 2));
+    [-1, 1].forEach(sg => {
+      const y = sg * h / 2;
+      for (let i = 0; i < n; i++) {
+        const z0 = -t / 2 + t * i / n, z1 = -t / 2 + t * (i + 1) / n;
+        pos.push(0, y, z0, at(z0), y, z0, at(z1), y, z1, 0, y, z0, at(z1), y, z1, 0, y, z1);
+      }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+  // The soft cover's elastic band, round the whole book. Frame: front cover at -x, y up, z from the spine.
+  // zo: how far out it rides over a pen on the fore-edge, or 0 with no pen
+  function softBandGeo(T, W, y, bulge, zo) {
+    const m = BAND_R + 0.2, xf = -T / 2 - m, xb = T / 2 + m, zS = -(bulge + m);
+    const pts = [[0, zS], [-T * 0.36, zS + 0.05], [xf, 2.2], [xf, W * 0.33], [xf, W * 0.66], [xf, W - 2.6]];
+    if (zo) pts.push([-T / 2 - m * 0.3, W + m * 0.8], [-PEN_R * 0.52, zo], [0, zo], [PEN_R * 0.52, zo], [T / 2 + m * 0.3, W + m * 0.8]);
+    else pts.push([-T / 2 + 0.7, W + m], [0, W + m], [T / 2 - 0.7, W + m]);
+    pts.push([xb, W - 2.6], [xb, W * 0.66], [xb, W * 0.33], [xb, 2.2], [T * 0.36, zS + 0.05]);
+    const curve = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q[0], y, q[1])), true, 'centripetal');
+    return new THREE.TubeGeometry(curve, 260, BAND_R, 8, true);
   }
   function paintFoil() {
     const L = curLine(), c = curColor();
@@ -1189,18 +1259,8 @@ function init3D() {
       turn.add(mesh); bandG.add(turn);
       return;
     }
-    const T = dims.T, W = dims.W, y = dims.yb, m = BAND_R + 0.2;
-    const xf = -T / 2 - m, xb = T / 2 + m, zS = -(BULGE + m);
-    const pts = [[0, zS], [-T * 0.36, zS + 0.05], [xf, 2.2], [xf, W * 0.33], [xf, W * 0.66], [xf, W - 2.6]];
-    if (penOn()) {                         // the pen rides on the fore-edge and the band goes round it
-      const zo = dims.Wp + 0.25 + PEN_A * 2 + m;
-      pts.push([-T / 2 - m * 0.3, W + m * 0.8], [-PEN_R * 0.52, zo], [0, zo], [PEN_R * 0.52, zo], [T / 2 + m * 0.3, W + m * 0.8]);
-    } else {
-      pts.push([-T / 2 + 0.7, W + m], [0, W + m], [T / 2 - 0.7, W + m]);
-    }
-    pts.push([xb, W - 2.6], [xb, W * 0.66], [xb, W * 0.33], [xb, 2.2], [T * 0.36, zS + 0.05]);
-    const curve = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q[0], y, q[1])), true, 'centripetal');
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 260, BAND_R, 8, true), bandMat);
+    // the pen rides on the fore-edge and the band goes round it
+    const mesh = new THREE.Mesh(softBandGeo(dims.T, dims.W, dims.yb, BULGE, penOn() ? dims.Wp + 0.25 + PEN_A * 2 + BAND_R + 0.2 : 0), bandMat);
     mesh.castShadow = true;
     bandG.add(mesh);
   }
@@ -1350,11 +1410,7 @@ function init3D() {
       ribs.push({ at: b.marks[L.ribbons === 1 ? 1 : k], len: len, pivot: pivot, strip: strip, outC: outC, outO: outO });
     });
 
-    const sgeo = new THREE.PlaneGeometry(T, H, 16, 1);
-    const pos = sgeo.attributes.position;
-    for (let i = 0; i < pos.count; i++) { const x = pos.getX(i) / (T / 2); pos.setZ(i, BULGE * (1 - x * x)); }
-    sgeo.computeVertexNormals();
-    spineMesh = new THREE.Mesh(sgeo, spineMat);
+    spineMesh = new THREE.Mesh(spineGeo(T, H, BULGE), spineMat);
     spineMesh.rotation.y = Math.PI;
     spineMesh.castShadow = true;
     spineG.add(spineMesh);
@@ -1547,7 +1603,7 @@ function init3D() {
   const matesOn = () => MATES.filter(id => state.mates.indexOf(refs[id].pid) >= 0).map(id => refs[id]);
   function buildMate(r) {
     clearGroup(r.g); r.mats.forEach(m => { if (m.userData.own && m.map) m.map.dispose(); m.dispose(); }); r.mats = [];
-    const L = lineOf(r.pid), p = L.products.find(x => x.id === r.pid), v = p.variants[0], c = colorOf(L), hard = L.hard, paper = L.kind === 'paper';
+    const L = lineOf(r.pid), p = L.products.find(x => x.id === r.pid), v = p.variants[0], c = mateColor(r.pid), hard = L.hard, paper = L.kind === 'paper';
     const ov = p.over || L.over || [3, 4], rcv = p.rc || L.rc || (hard ? 5 : paper ? 1.4 : 7), rpg = p.rp || L.rp || (hard ? 8 : paper ? 0.6 : 5);
     const w = hard ? p.w + ov[0] : paper ? p.w + 1 : p.w, h = hard ? p.h + ov[1] : paper ? p.h + 1.5 : p.h, t = thickness(p, v), ct = p.ct || L.ct || (hard ? 2.0 : paper ? 0.7 : 1.6);
     const gx = p.ring ? (t - ct * 2) / 2 - 3.9 : 0, pd = p.block || t - ct * 2;
@@ -1562,7 +1618,15 @@ function init3D() {
     add(board(), cm, 0, 0, -t / 2 + BEVEL);
     add(new THREE.ExtrudeGeometry(halfShape(wp, hp / 2, rpg), { depth: pd, bevelEnabled: false, curveSegments: 8 }), em, gx, 0, -pd / 2);
     if (L.loop) add(new THREE.BoxGeometry(9, 23, 2.2), mk({ color: lin(c.band), roughness: 0.95 }), w + 2.5, h * 0.17, -t / 2 + ct / 2);
-    add(new THREE.BoxGeometry(1.2, h, t), cm, -0.3, 0, 0);
+    // the spine: the same swell and the same lettering or foil as on the book on show
+    const bulge = p.bulge != null ? p.bulge : L.bulge != null ? L.bulge : hard ? 1.5 : paper ? 0 : 1.0;
+    const sm = mk({ roughness: paper ? 0.4 : 0.8, side: THREE.DoubleSide });
+    sm.userData.own = true;
+    const spine = add(spineGeo(t, h, bulge), sm, -0.12, 0, 0);
+    spine.rotation.y = -Math.PI / 2;
+    if (bulge > 0.05) add(spineCapGeo(t, h, bulge), mk({ color: lin(c.cover), roughness: 0.8, side: THREE.DoubleSide }), -0.12, 0, 0);
+    r.paint = () => spineFace(L, p, v, c, t, h, cv => setTex(sm, cv), () => r.mats.indexOf(sm) >= 0);
+    r.paint();
     if (hard || paper) {
       if (hard && L.band !== false) {
         const band = new THREE.Mesh(cornerBandGeo(w, h, t, p.bandAt, 10), mk({ color: lin(c.band), roughness: 0.9, side: THREE.DoubleSide, map: bandTex }));
@@ -1577,18 +1641,15 @@ function init3D() {
         artTex(artUrl(L, p, c, 'f', v)).then(tx => { if (!tx || r.mats.indexOf(fm) < 0) return; fm.map = tx; fm.needsUpdate = true; stamp.visible = true; });
       }
     } else {
-      const bm = mk({ color: lin(c.band), roughness: 0.95 }), yb = -h * 0.04;
-      add(new THREE.BoxGeometry(w + 1.6, 1.7, 0.9), bm, w / 2 - 0.2, yb, t / 2 + 0.5);
-      add(new THREE.BoxGeometry(w + 1.6, 1.7, 0.9), bm, w / 2 - 0.2, yb, -t / 2 - 0.5);
-      add(new THREE.BoxGeometry(0.9, 1.7, t + 1.9), bm, w + 0.5, yb, 0);
-      add(new THREE.BoxGeometry(0.9, 1.7, t + 1.9), bm, -1.0, yb, 0);
+      const band = add(softBandGeo(t, w, -h * 0.04, bulge, 0), mk({ color: lin(c.band), roughness: 0.95 }), 0, 0, 0);
+      band.rotation.y = Math.PI / 2;        // that frame, into this one
     }
     r.g.add(g);
     Object.assign(r, { w: w, h: h, t: t, flatW: w, flatH: h, color: c.key || c.id });
   }
   function buildMates() {                   // builds what is new on show, or is in a colour since changed
     state.mates = state.mates.filter(x => x !== state.product && lineOf(x));
-    matesOn().forEach(r => { const c = colorOf(lineOf(r.pid)); if (r.color !== (c.key || c.id)) buildMate(r); });
+    matesOn().forEach(r => { const c = mateColor(r.pid); if (r.color !== (c.key || c.id)) buildMate(r); });
     writeTag(mainTag, curLine(), curProduct());
   }
   function applyMate() {
@@ -1982,10 +2043,10 @@ function init3D() {
       document.fonts.load('400 20px "Montserrat"', '0123456789 iPhone Galaxy'),
       document.fonts.load('500 20px "Montserrat"', '0123456789 CARD rihoon'),
       document.fonts.load('600 20px "Montserrat"', 'A4')
-    ]).then(function () { paintSpine(); repaints.forEach(f => f()); }, function () {});
+    ]).then(function () { paintSpine(); MATES.forEach(id => { if (refs[id].paint) refs[id].paint(); }); repaints.forEach(f => f()); }, function () {});
   }
 
-  return { applyColor: applyColor, applyPen: applyPen, applyRibbon: applyRibbon, applyExtras: applyExtras, applyOpen: applyOpen, applyCompare: applyCompare, applyMate: applyMate, rebuild: rebuild, goTo: goTo, resetMoves: resetMoves };
+  return { applyColor: applyColor, applyPen: applyPen, applyRibbon: applyRibbon, applyExtras: applyExtras, applyOpen: applyOpen, applyCompare: applyCompare, applyMate: applyMate, applyMateColor: buildMates, rebuild: rebuild, goTo: goTo, resetMoves: resetMoves };
 }
 
 /* ------------------------------------------------------------------ boot */
@@ -2015,6 +2076,7 @@ function boot(saved) {
     if (curLine().products.some(p => p.id === saved.product)) state.product = saved.product; else state.product = curLine().products[0].id;
     const sm = Array.isArray(saved.mates) ? saved.mates : typeof saved.mate === 'string' ? [saved.mate] : [];        // .mate: an older snapshot
     state.mates = sm.filter((x, k) => typeof x === 'string' && lineOf(x) && x !== state.product && sm.indexOf(x) === k);
+    if (saved.mateColors && typeof saved.mateColors === 'object') state.mates.forEach(id => { const cid = saved.mateColors[id]; if (lineOf(id).colors.some(c => c.id === cid)) state.mateColors[id] = cid; });
     if (curProduct().variants.some(v => v.id === saved.variant)) state.variant = saved.variant; else state.variant = curProduct().variants[0].id;
     if (typeof saved.open === 'boolean') state.open = saved.open;
     if (typeof saved.pen === 'boolean') state.pen = saved.pen;
